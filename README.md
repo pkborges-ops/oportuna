@@ -2,6 +2,12 @@
 
 Licitação + Participação. Sistema para encontrar oportunidades de venda ao governo com IA.
 
+## Pendências do rebranding
+
+- **Identidade visual** — Quando os ativos oficiais forem aprovados, adicionar o logo em `public/images/` e usá-lo na home, no login, no cadastro e no painel. Manter o nome acessível a partir de `lib/app-config.ts`. Substituir `app/favicon.ico` pelo favicon oficial.
+- **Domínio** — Preparar DNS e alias na Vercel. Validar o novo host e a coexistência do antigo para sessões, links de confirmação e retornos de checkout já emitidos.
+- **Configurações externas** — Na janela da troca, revisar consentimento Google, redirecionamentos e templates Supabase, remetente Resend, retornos e webhook Asaas e destinos dos jobs Vercel/GitHub. Validar em homologação antes de atualizar produção.
+
 ## Getting Started
 
 First, run the development server:
