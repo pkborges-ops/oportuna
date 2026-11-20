@@ -23,9 +23,10 @@ export default async function CadastroPage({ searchParams }: CadastroPageProps) 
   const params = await searchParams;
 
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-100 px-5 py-10">
+    <main className="grid min-h-screen place-items-center bg-background px-5 py-10">
       <Card className="w-full max-w-2xl">
         <CardHeader>
+          <p className="brand-wordmark mb-3 text-2xl text-brand-navy">{appConfig.name}</p>
           <CardTitle>Criar conta</CardTitle>
           <CardDescription>
             Configure o acesso inicial à {appConfig.name}.
@@ -70,7 +71,7 @@ export default async function CadastroPage({ searchParams }: CadastroPageProps) 
 
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-200" />
-            <span className="text-xs font-medium uppercase tracking-normal text-slate-400">
+            <span className="text-xs font-medium uppercase tracking-normal text-muted">
               ou
             </span>
             <span className="h-px flex-1 bg-slate-200" />

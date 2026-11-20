@@ -6,16 +6,16 @@ import { appConfig } from "@/lib/app-config";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
+    <main className="brand-dark min-h-screen bg-brand-navy text-white">
       <section className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 py-6">
-        <nav className="flex items-center justify-between">
-          <Link href="/" className="text-lg font-semibold">
+        <nav className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
+          <Link href="/" className="brand-wordmark text-2xl">
             {appConfig.name}
           </Link>
           <div className="flex items-center gap-3">
             <Link
               href="/login"
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-200 transition hover:text-white"
+              className="rounded-md px-3 py-2 text-sm font-medium text-brand-light transition-colors hover:text-white"
             >
               Entrar
             </Link>
@@ -27,10 +27,10 @@ export default function Home() {
 
         <div className="grid flex-1 items-center gap-10 py-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="max-w-3xl">
-            <span className="inline-flex rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-sm font-medium text-cyan-100">
+            <span className="inline-flex rounded-full border border-brand-cyan/30 bg-brand-cyan/10 px-3 py-1 text-sm font-medium text-brand-light">
               {appConfig.concept}
             </span>
-            <h1 className="mt-6 text-4xl font-semibold tracking-normal text-white sm:text-6xl">
+            <h1 className="mt-6 text-4xl font-semibold tracking-tight text-white sm:text-6xl">
               {appConfig.description}
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">
@@ -44,15 +44,15 @@ export default function Home() {
               </Link>
               <Link
                 href="/oportunidades"
-                className="inline-flex h-11 items-center justify-center rounded-md border border-white/15 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
+                className="inline-flex min-h-12 items-center justify-center rounded-control border border-white/30 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 Explorar oportunidades
               </Link>
             </div>
           </div>
 
-          <Card className="border-white/10 bg-white/10 text-white shadow-2xl shadow-cyan-950/40 backdrop-blur">
-            <CardContent className="space-y-5 p-6">
+          <Card className="border-white/10 bg-white/10 text-white shadow-2xl shadow-brand-navy/40 backdrop-blur">
+            <CardContent className="space-y-5 pt-4 sm:pt-5">
               <div className="flex items-start justify-between gap-5 border-b border-white/10 pb-5">
                 <div>
                   <p className="text-sm text-slate-300">Match recomendado</p>
@@ -60,7 +60,7 @@ export default function Home() {
                     Pregão eletrônico 42/2026
                   </h2>
                 </div>
-                <span className="rounded-md bg-emerald-300 px-3 py-1 text-sm font-bold text-emerald-950">
+                <span className="rounded-md bg-brand-cyan px-3 py-1 text-sm font-bold text-brand-navy">
                   92%
                 </span>
               </div>
@@ -81,7 +81,7 @@ export default function Home() {
                     <p className="mt-1 font-semibold text-white">12/06/2026</p>
                   </div>
                 </div>
-                <div className="rounded-md border border-cyan-300/20 bg-cyan-300/10 p-4 text-cyan-50">
+                <div className="rounded-md border border-brand-cyan/20 bg-brand-cyan/10 p-4 text-brand-light">
                   A IA identificou alta aderência técnica, baixa exigência de
                   capital social e prazo adequado para preparação da proposta.
                 </div>

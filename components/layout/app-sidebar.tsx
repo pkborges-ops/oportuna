@@ -19,10 +19,10 @@ export function AppSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="border-b border-slate-200 bg-white lg:min-h-screen lg:border-b-0 lg:border-r">
+    <aside className="border-b border-divider bg-surface lg:min-h-screen lg:border-b-0 lg:border-r">
       <div className="flex h-full flex-col gap-6 p-4 lg:p-5">
         <Link href="/dashboard" className="grid gap-1">
-          <span className="text-lg font-semibold text-slate-950">
+          <span className="brand-wordmark text-2xl text-brand-navy">
             {appConfig.name}
           </span>
           <span className="text-xs font-medium text-slate-500">
@@ -30,7 +30,7 @@ export function AppSidebar() {
           </span>
         </Link>
 
-        <nav className="flex gap-2 overflow-x-auto lg:grid lg:overflow-visible">
+        <nav className="flex gap-2 overflow-x-auto p-1 lg:grid lg:overflow-visible">
           {navegacao.map((item) => {
             const ativo =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -38,12 +38,13 @@ export function AppSidebar() {
             return (
               <Link
                 key={item.href}
+                aria-current={ativo ? "page" : undefined}
                 href={item.href}
                 className={cn(
-                  "whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition",
+                  "whitespace-nowrap rounded-control px-3 py-2.5 text-sm font-medium transition",
                   ativo
-                    ? "bg-slate-950 text-white"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+                    ? "bg-brand-light font-semibold text-brand-navy"
+                    : "text-muted hover:bg-background hover:text-brand-navy",
                 )}
               >
                 {item.label}

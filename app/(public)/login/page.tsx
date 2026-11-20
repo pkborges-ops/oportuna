@@ -26,17 +26,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const redirectTo = params.redirectedFrom ?? "/dashboard";
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-6 sm:px-6 lg:grid lg:place-items-center lg:p-8">
-      <section className="mx-auto grid w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm lg:min-h-[620px] lg:grid-cols-[1.1fr_0.9fr]">
+    <main className="min-h-screen bg-background px-4 py-6 sm:px-6 lg:grid lg:place-items-center lg:p-8">
+      <section className="mx-auto grid w-full max-w-6xl overflow-hidden rounded-panel border border-divider bg-surface shadow-sm lg:min-h-[620px] lg:grid-cols-[1.1fr_0.9fr]">
         <div
           className="relative min-h-56 bg-cover bg-center lg:min-h-full"
           style={{
             backgroundImage: "url('/images/login-opportunities-hero.png')",
           }}
         >
-          <div className="absolute inset-0 bg-slate-950/45" />
+          <div className="absolute inset-0 bg-brand-navy/75" />
           <div className="relative flex h-full min-h-56 flex-col justify-end p-6 text-white sm:p-8 lg:p-10">
-            <p className="text-sm font-semibold uppercase tracking-normal text-cyan-100">
+            <p className="text-sm font-semibold uppercase tracking-normal text-brand-light">
               Radar de oportunidades
             </p>
             <h1 className="mt-3 max-w-lg text-3xl font-semibold leading-tight tracking-normal sm:text-4xl">
@@ -51,7 +51,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
         <div className="grid place-items-center p-5 sm:p-8">
           <Card className="w-full max-w-md border-0 shadow-none">
-            <CardHeader className="px-0">
+            <CardHeader className="px-0 sm:px-0">
+              <p className="brand-wordmark mb-3 text-2xl text-brand-navy">{appConfig.name}</p>
               <CardTitle className="text-2xl">
                 Entrar na {appConfig.name}
               </CardTitle>
@@ -59,7 +60,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 Acesse seu painel de oportunidades, favoritos e alertas.
               </CardDescription>
             </CardHeader>
-            <CardContent className="px-0 pb-0">
+            <CardContent className="px-0 pb-0 sm:px-0 sm:pb-0">
               {params.erro ? (
                 <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">
                   {params.erro}
@@ -79,7 +80,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
               <div className="my-5 flex items-center gap-3">
                 <span className="h-px flex-1 bg-slate-200" />
-                <span className="text-xs font-medium uppercase tracking-normal text-slate-400">
+                <span className="text-xs font-medium uppercase tracking-normal text-muted">
                   ou entre com e-mail
                 </span>
                 <span className="h-px flex-1 bg-slate-200" />

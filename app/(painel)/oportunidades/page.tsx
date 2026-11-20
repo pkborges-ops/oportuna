@@ -38,7 +38,7 @@ type OportunidadesPageProps = {
 };
 
 const campoSelect =
-  "h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100";
+  "form-control";
 
 export default async function OportunidadesPage({
   searchParams,
@@ -192,7 +192,7 @@ export default async function OportunidadesPage({
             ) : (
               <Link
                 href="/perfis/novo"
-                className="font-semibold text-cyan-800 underline"
+                className="font-semibold text-brand-ink underline"
               >
                 Criar perfil de empresa para calcular aderência
               </Link>

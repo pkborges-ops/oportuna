@@ -99,7 +99,7 @@ function ComoParticipar({
   const statusPrazo = situacao === "encerrada" ? null : obterStatusPrazo(participacao?.prazoLimite);
 
   return (
-    <Card className="border-cyan-200 bg-cyan-50/60">
+    <Card className="border-divider bg-brand-light/60">
       <CardHeader>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -162,7 +162,7 @@ function ComoParticipar({
                 rel="noreferrer"
                 className={buttonClassName({
                   size: "lg",
-                  className: "w-full shadow-md shadow-cyan-950/20 sm:w-fit",
+                  className: "w-full shadow-md shadow-brand-navy/20 sm:w-fit",
                 })}
               >
                 Acessar participação
@@ -170,7 +170,7 @@ function ComoParticipar({
             ) : null}
           </>
         ) : (
-          <div className="rounded-md border border-cyan-200 bg-white p-4 text-sm font-medium leading-6 text-slate-700">
+          <div className="rounded-md border border-divider bg-white p-4 text-sm font-medium leading-6 text-slate-700">
             {mensagemParticipacaoNaoIdentificada}
           </div>
         )}
@@ -297,7 +297,7 @@ export default async function DetalheOportunidadePage({
                 <select
                   name="perfilId"
                   defaultValue={perfilSelecionado?.id ?? ""}
-                  className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950"
+                  className="form-control"
                 >
                   <option value="">Selecione um perfil</option>
                   {perfis.map((perfil) => (
@@ -315,7 +315,7 @@ export default async function DetalheOportunidadePage({
           ) : (
             <Link
               href="/perfis/novo"
-              className="text-sm font-semibold text-cyan-800 underline"
+              className="text-sm font-semibold text-brand-ink underline"
             >
               Criar perfil de empresa
             </Link>
@@ -352,7 +352,7 @@ export default async function DetalheOportunidadePage({
           ) : null}
           <Link
             href={montarDestino(contexto)}
-            className="text-sm font-semibold text-cyan-800 underline"
+            className="text-sm font-semibold text-brand-ink underline"
           >
             Voltar às oportunidades
           </Link>
@@ -499,7 +499,7 @@ export default async function DetalheOportunidadePage({
                   <p className="font-semibold text-slate-950">Resumo</p>
                   <p className="mt-2">{analise.resumo}</p>
                 </div>
-                <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4 text-sm leading-6 text-cyan-950">
+                <div className="rounded-lg border border-divider bg-brand-light p-4 text-sm leading-6 text-brand-navy">
                   <span className="font-semibold">Justificativa: </span>
                   {analise.justificativa}
                 </div>

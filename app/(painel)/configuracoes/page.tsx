@@ -119,7 +119,7 @@ function obterStatusVisual(alerta: ProfileAlert) {
   return {
     label: "Aguardando próxima execução",
     description: "O alerta será processado conforme a frequência configurada.",
-    className: "bg-cyan-100 text-cyan-900",
+    className: "bg-brand-light text-brand-ink",
   };
 }
 
@@ -272,7 +272,7 @@ export default async function ConfiguracoesPage({
                       <select
                         name="frequencia"
                         defaultValue={alerta.frequencia}
-                        className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
+                        className="form-control"
                       >
                         <option value="diaria">Diária</option>
                         <option value="semanal">Semanal</option>
@@ -283,7 +283,7 @@ export default async function ConfiguracoesPage({
                         type="checkbox"
                         name="ativo"
                         defaultChecked={alerta.ativo}
-                        className="h-4 w-4 rounded border-slate-300 text-cyan-600"
+                        className="h-4 w-4 rounded border-slate-300 accent-brand-ink"
                       />
                       Enviar alertas para este perfil
                     </label>
@@ -320,7 +320,7 @@ export default async function ConfiguracoesPage({
                     </div>
                     <div className="rounded-md border border-slate-200 bg-white p-3">
                       <p className="text-slate-500">Enviadas</p>
-                      <p className="mt-1 text-2xl font-semibold text-cyan-900">
+                      <p className="mt-1 text-2xl font-semibold text-brand-ink">
                         {alerta.ultimaQuantidadeEnviada}
                       </p>
                     </div>
@@ -375,7 +375,7 @@ export default async function ConfiguracoesPage({
                       </p>
                     ) : null}
                   </div>
-                  <span className="font-semibold text-cyan-900">
+                  <span className="font-semibold text-brand-ink">
                     {envio.score}% match
                   </span>
                   <span className="text-slate-600">
