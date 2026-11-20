@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: appConfig.name,
+  applicationName: appConfig.name,
   description: appConfig.description,
 };
 

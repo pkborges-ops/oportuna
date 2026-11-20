@@ -1,3 +1,5 @@
+import { appConfig } from "@/lib/app-config";
+
 type OportunidadeParaEmail = {
   titulo: string;
   orgao: string;
@@ -74,7 +76,7 @@ function montarConteudoTexto({
   oportunidades: OportunidadeParaEmail[];
 }) {
   return [
-    `Alertas Oportuna para ${nomePerfil}`,
+    `Alertas ${appConfig.name} para ${nomePerfil}`,
     "",
     ...oportunidades.flatMap((oportunidade, index) => [
       `${index + 1}. ${oportunidade.titulo}`,
@@ -141,7 +143,7 @@ function montarConteudoHtml({
 }) {
   return `
     <div style="font-family:Arial,sans-serif;color:#0f172a;line-height:1.5;">
-      <h1 style="font-size:20px;margin:0 0 16px;">Alertas Oportuna para ${escaparHtml(nomePerfil)}</h1>
+      <h1 style="font-size:20px;margin:0 0 16px;">Alertas ${escaparHtml(appConfig.name)} para ${escaparHtml(nomePerfil)}</h1>
       ${oportunidades
         .map(
           (oportunidade) => `
@@ -221,7 +223,7 @@ export async function enviarEmailAlerta({
   const provider = process.env.EMAIL_ALERTS_PROVIDER?.toLowerCase();
   const apiKey = process.env.EMAIL_ALERTS_API_KEY;
   const remetente = process.env.EMAIL_ALERTS_FROM;
-  const assunto = `Oportuna: ${oportunidades.length} oportunidade(s) para ${nomePerfil}`;
+  const assunto = `${appConfig.name}: ${oportunidades.length} oportunidade(s) para ${nomePerfil}`;
   const conteudoTexto = montarConteudoTexto({ nomePerfil, oportunidades });
   const conteudoHtml = montarConteudoHtml({ nomePerfil, oportunidades });
 

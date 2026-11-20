@@ -1,4 +1,6 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Licipa
+
+Licitação + Participação. Sistema para encontrar oportunidades de venda ao governo com IA.
 
 ## Getting Started
 
@@ -18,6 +20,8 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Alertas por e-mail
 
+O assunto e o conteúdo usam a marca Licipa. O remetente continua vindo de `EMAIL_ALERTS_FROM`.
+
 Execute `supabase/alertas_email.sql` no SQL Editor do Supabase para criar as regras de alerta e o historico de envios.
 Execute `supabase/participacao_oportunidades.sql` para adicionar os campos opcionais da seção "Como participar".
 Execute `supabase/alertas_monitoramento.sql` para adicionar os contadores de monitoramento dos alertas, caso a tabela já exista.
@@ -29,10 +33,10 @@ Variáveis para testar com Resend:
 ```bash
 EMAIL_ALERTS_PROVIDER=resend
 EMAIL_ALERTS_API_KEY=re_...
-EMAIL_ALERTS_FROM="Oportuna <onboarding@resend.dev>"
+EMAIL_ALERTS_FROM="Alertas <onboarding@resend.dev>"
 ```
 
-Para testar eventos sem domínio próprio, configure o e-mail do alerta como `delivered@resend.dev` ou outro endereço de teste `@resend.dev`. Para enviar para clientes reais, verifique um domínio na Resend e troque apenas `EMAIL_ALERTS_FROM` para um remetente desse domínio, por exemplo `Oportuna <alertas@seudominio.com.br>`.
+Para testar eventos sem domínio próprio, configure o e-mail do alerta como `delivered@resend.dev` ou outro endereço de teste `@resend.dev`. Para enviar para clientes reais, verifique um domínio na Resend e troque apenas `EMAIL_ALERTS_FROM` para um remetente desse domínio, por exemplo `Alertas <alertas@seudominio.com.br>`.
 
 Sem `OPENAI_API_KEY`, os alertas usam apenas análises já persistidas e ignoram oportunidades sem análise.
 

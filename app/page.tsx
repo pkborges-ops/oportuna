@@ -28,10 +28,10 @@ export default function Home() {
         <div className="grid flex-1 items-center gap-10 py-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="max-w-3xl">
             <span className="inline-flex rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-sm font-medium text-cyan-100">
-              {appConfig.description}
+              {appConfig.concept}
             </span>
             <h1 className="mt-6 text-4xl font-semibold tracking-normal text-white sm:text-6xl">
-              Encontre oportunidades para vender ao governo com IA.
+              {appConfig.description}
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">
               Cadastre perfis de empresa, acompanhe oportunidades, receba
