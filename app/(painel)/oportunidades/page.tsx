@@ -17,14 +17,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { VISOES } from "@/lib/oportunidades/ciclo-vida";
 import { BadgeSituacao } from "@/components/oportunidades/situacao";
-import { formatarData, formatarMoeda, formatarStatus } from "@/lib/formatters";
+import { apresentarLocal, apresentarPrazo, apresentarValorEstimado } from "@/lib/oportunidades/apresentacao";
 import { listarOportunidadesPaginadas } from "@/services/oportunidades-service";
 import { listarPerfis } from "@/services/perfis-service";
 import { obterPlanoAtual } from "@/services/planos-service";
-import {
-  BadgeAderencia,
-  MotivosAderencia,
-} from "@/components/oportunidades/aderencia";
+import { BadgeAderencia } from "@/components/oportunidades/aderencia";
 import {
   destinoLimparFiltros,
   lerContexto,
@@ -59,8 +56,8 @@ export default async function OportunidadesPage({
   return (
     <div className="grid gap-6">
       <section className="grid gap-6">
-        <div>
-          <h2 className="text-2xl font-semibold text-slate-950">
+        <div className="rounded-panel border border-divider bg-linear-to-br from-surface to-brand-light p-5 sm:p-7">
+          <h2 className="text-3xl font-bold tracking-tight text-brand-navy">
             {params.visao === "historico" ? "Histórico de oportunidades" : "Oportunidades"}
           </h2>
           <p className="mt-1 text-slate-600">
@@ -68,7 +65,7 @@ export default async function OportunidadesPage({
               ? "Processos com prazo de participação vencido ou status encerrado."
               : params.visao === "todas"
                 ? "Base completa, incluindo oportunidades ativas e histórico."
-                : "Oportunidades com prazo vigente ou a confirmar. Confira as condições no edital."}
+                : "Busque pelo que sua empresa oferece e confira no edital como participar."}
           </p>
         </div>
         <nav aria-label="Visão das oportunidades" className="flex flex-wrap gap-2">
@@ -86,7 +83,7 @@ export default async function OportunidadesPage({
             descricao="Você pode consultar oportunidades históricas dos últimos 30 dias."
             recurso="historico" />
         ) : null}
-        <form action="/oportunidades" className="grid gap-5">
+        <form action="/oportunidades" className="ui-card grid gap-4 p-4 sm:p-5" aria-label="Filtros da busca">
           <input type="hidden" name="visao" value={params.visao} />
           <label className="grid w-full gap-2 text-sm font-medium text-slate-700 lg:max-w-2xl">
             <span>Perfil da empresa</span>
@@ -104,16 +101,16 @@ export default async function OportunidadesPage({
               ))}
             </select>
           </label>
-          <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
-            <div className="sm:col-span-2 lg:col-span-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-12 xl:items-end">
+            <div className="sm:col-span-2 xl:col-span-4">
               <Input
-                label="Buscar oportunidade"
+                label="O que sua empresa oferece?"
                 name="busca"
                 defaultValue={params.busca ?? ""}
                 placeholder="Software, engenharia, licenças..."
               />
             </div>
-            <label className="grid gap-2 text-sm font-medium text-slate-700 lg:col-span-2">
+            <label className="grid gap-2 text-sm font-medium text-slate-700 xl:col-span-2">
               <span>Status</span>
               <select
                 name="status"
@@ -127,8 +124,8 @@ export default async function OportunidadesPage({
               </select>
             </label>
             {perfil ? (
-              <label className="grid gap-2 text-sm font-medium text-slate-700 lg:col-span-2">
-                <span>Aderência</span>
+              <label className="grid gap-2 text-sm font-medium text-slate-700 xl:col-span-2">
+                <span>Compatibilidade</span>
                 <select
                   name="aderencia"
                   className={campoSelect}
@@ -141,7 +138,7 @@ export default async function OportunidadesPage({
                 </select>
               </label>
             ) : null}
-            <div className="lg:col-span-1">
+            <div className="xl:col-span-1">
               <Input
                 label="UF"
                 name="uf"
@@ -150,7 +147,7 @@ export default async function OportunidadesPage({
                 maxLength={2}
               />
             </div>
-            <label className="grid gap-2 text-sm font-medium text-slate-700 lg:col-span-3">
+            <label className="grid gap-2 text-sm font-medium text-slate-700 xl:col-span-3">
               <span>Ordenar por</span>
               <select
                 name="ordenacao"
@@ -166,8 +163,8 @@ export default async function OportunidadesPage({
                   ))}
               </select>
             </label>
-            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-12">
-              <Button type="submit">Filtrar</Button>
+            <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-12">
+              <Button type="submit">Buscar oportunidades</Button>
               <Link
                 href={destinoLimparFiltros(contexto)}
                 className={buttonClassName({ variant: "secondary" })}
@@ -179,7 +176,8 @@ export default async function OportunidadesPage({
         </form>
       </section>
 
-      <section className="grid gap-4">
+      <section aria-labelledby="resultados" className="grid gap-4">
+        <h2 id="resultados" className="text-xl font-bold tracking-tight">Resultados da busca</h2>
         {perfil ? (
           <p className="text-sm text-slate-600">
             Perfil: <strong>{perfil.nomeEmpresa}</strong> · Ordenação:{" "}
@@ -188,7 +186,7 @@ export default async function OportunidadesPage({
         ) : (
           <p className="text-sm text-slate-600">
             {perfis.length ? (
-              "Selecione um perfil para calcular aderência."
+              "Selecione um perfil para ver a compatibilidade das oportunidades."
             ) : (
               <Link
                 href="/perfis/novo"
@@ -200,7 +198,7 @@ export default async function OportunidadesPage({
           </p>
         )}
         {params.erro ? (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">
+          <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">
             {params.erro}
           </div>
         ) : null}
@@ -216,113 +214,77 @@ export default async function OportunidadesPage({
         {resultados.length === 0 ? (
           <Card>
             <CardContent className="pt-5">
-              <p className="text-sm text-slate-600">
-                Nenhuma oportunidade encontrada para os filtros informados.
-              </p>
+              <p className="font-semibold">Nenhuma oportunidade encontrada</p>
+              <p className="mt-1 text-sm text-muted">Tente um termo mais amplo ou remova filtros para ampliar a busca.</p>
+              <Link href={destinoLimparFiltros(contexto)} className={buttonClassName({ variant: "secondary", className: "mt-4" })}>
+                Limpar filtros
+              </Link>
             </CardContent>
           </Card>
         ) : null}
 
-        {resultados.map(({ oportunidade, match }) => (
-          <Card key={oportunidade.id}>
-            <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-              <div>
-                <CardTitle>{oportunidade.titulo}</CardTitle>
-                <CardDescription>
-                  {oportunidade.orgao} - {oportunidade.cidade}/{oportunidade.uf}
-                </CardDescription>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <BadgeSituacao situacao={oportunidade.situacaoOperacional ?? "indeterminada"} />
-                <span className="rounded-md bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-700">
-                  {formatarStatus(oportunidade.status)}
-                </span>
-                {match ? <BadgeAderencia match={match} /> : null}
-              </div>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              {match ? <MotivosAderencia match={match} compacto /> : null}
-              {perfil && !match ? <form action={desbloquearScore} className="flex flex-wrap items-center gap-3">
-                <input type="hidden" name="perfilId" value={perfil.id} />
-                <input type="hidden" name="oportunidadeId" value={oportunidade.id} />
-                <input type="hidden" name="redirectTo" value={destino} />
-                <Button type="submit" variant="secondary">Desbloquear score</Button>
-                <span className="text-xs text-slate-500">Até 3 novos scores por dia no Free.</span>
-              </form> : null}
-              <p className="text-sm leading-6 text-slate-600">
-                {oportunidade.objeto}
-              </p>
-              <div className="grid gap-3 text-sm sm:grid-cols-4">
-                <div>
-                  <p className="text-slate-500">Modalidade</p>
-                  <p className="font-medium text-slate-950">
-                    {oportunidade.modalidade}
-                  </p>
+        {resultados.map(({ oportunidade, match }) => {
+          const detalhe = montarDestino(contexto, `/oportunidades/${oportunidade.id}`);
+          const prazo = apresentarPrazo(oportunidade.participacao?.prazoLimite);
+          return (
+            <Card key={oportunidade.id}>
+              <CardHeader className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0">
+                  <CardTitle className="break-words">
+                    <Link href={detalhe} className="rounded-control hover:text-brand-ink hover:underline">
+                      {oportunidade.titulo || "Oportunidade sem título informado"}
+                    </Link>
+                  </CardTitle>
+                  <CardDescription className="break-words">
+                    {oportunidade.orgao || "Órgão não informado"} · {apresentarLocal(oportunidade.cidade, oportunidade.uf)}
+                  </CardDescription>
                 </div>
-                <div>
-                  <p className="text-slate-500">Valor</p>
-                  <p className="font-medium text-slate-950">
-                    {formatarMoeda(oportunidade.valorEstimado)}
-                  </p>
+                <div className="flex flex-wrap items-start gap-2 sm:max-w-48 sm:justify-end">
+                  <BadgeSituacao situacao={oportunidade.situacaoOperacional ?? "indeterminada"} />
+                  {match ? <BadgeAderencia match={match} /> : null}
                 </div>
-                <div>
-                  <p className="text-slate-500">Publicação</p>
-                  <p className="font-medium text-slate-950">
-                    {oportunidade.dataPublicacao ? formatarData(oportunidade.dataPublicacao) : "Não informada"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Abertura</p>
-                  <p className="font-medium text-slate-950">
-                    {oportunidade.dataAbertura ? formatarData(oportunidade.dataAbertura) : "Não informada"}
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap gap-2">
-                  {oportunidade.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-                <div className="flex flex-wrap gap-2">
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <p className="line-clamp-3 break-words leading-relaxed text-muted">
+                  {oportunidade.objeto || "Objeto não informado. Consulte o edital para conferir o que está sendo contratado."}
+                </p>
+                <dl className="grid gap-3 rounded-control bg-background p-3 text-sm sm:grid-cols-2 sm:px-4">
+                  <div>
+                    <dt className="text-muted">Valor estimado</dt>
+                    <dd className="mt-1 font-semibold">{apresentarValorEstimado(oportunidade.valorEstimado)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Prazo para propostas</dt>
+                    <dd className="mt-1 font-semibold">
+                      {prazo ? <time dateTime={oportunidade.participacao?.prazoLimite}>{prazo} (Brasília)</time> : "Consulte o edital"}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap items-center gap-2 border-t border-divider pt-4">
+                  <Link href={detalhe} className={buttonClassName()}>
+                    Ver detalhes
+                  </Link>
                   <form action={alternarFavorito}>
-                    <input
-                      type="hidden"
-                      name="oportunidadeId"
-                      value={oportunidade.id}
-                    />
-                    <input
-                      type="hidden"
-                      name="favoritoAtual"
-                      value={String(oportunidade.favorito)}
-                    />
+                    <input type="hidden" name="oportunidadeId" value={oportunidade.id} />
+                    <input type="hidden" name="favoritoAtual" value={String(oportunidade.favorito)} />
                     <input type="hidden" name="redirectTo" value={destino} />
-                    <Button
-                      type="submit"
-                      variant={oportunidade.favorito ? "ghost" : "primary"}
-                    >
+                    <Button type="submit" variant="secondary">
                       {oportunidade.favorito ? "Desfavoritar" : "Favoritar"}
                     </Button>
                   </form>
-                  <Link
-                    href={montarDestino(
-                      contexto,
-                      `/oportunidades/${oportunidade.id}`,
-                    )}
-                    className={buttonClassName({ variant: "secondary" })}
-                  >
-                    Ver detalhes
-                  </Link>
+                  {perfil && !match ? (
+                    <form action={desbloquearScore}>
+                      <input type="hidden" name="perfilId" value={perfil.id} />
+                      <input type="hidden" name="oportunidadeId" value={oportunidade.id} />
+                      <input type="hidden" name="redirectTo" value={destino} />
+                      <Button type="submit" variant="ghost">Desbloquear score</Button>
+                    </form>
+                  ) : null}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          );
+        })}
         <nav aria-label="Paginação de oportunidades" className="flex items-center justify-between gap-3">
           {paginacao.temAnterior ? (
             <Link href={montarDestino({ ...contexto, pagina: paginacao.pagina - 1 })}

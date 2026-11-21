@@ -158,7 +158,7 @@ test("filtros existentes e aderência alteram os resultados", async () => {
 test("vários perfis ativos exigem escolha; sem seleção não há score global nem filtro", async () => {
   state.tables.perfis_empresa.push({ ...perfilRow, id: "p2" });
   const html = await renderList({ aderencia: "baixa" });
-  assert.match(html, /Selecione um perfil para calcular aderência/);
+  assert.match(html, /Selecione um perfil para ver a compatibilidade/);
   assert.match(html, /Software nacional/);
   assert.doesNotMatch(html, /% aderência|% match|name="aderencia"/);
 });
@@ -296,9 +296,9 @@ test("UX: ordenação e limpar filtros mantêm contexto entre lista e detalhes",
   assert.match(html, /value="prazo_proximo" selected=""/);
   assert.match(html, /href="\/oportunidades\?perfilId=p1"[^>]*>Limpar filtros/);
   assert.ok(
-    html.indexOf("Perfil da empresa") < html.indexOf("Buscar oportunidade"),
+    html.indexOf("Perfil da empresa") < html.indexOf("O que sua empresa oferece?"),
   );
-  assert.ok(html.indexOf("Buscar oportunidade") < html.indexOf(">Status<"));
+  assert.ok(html.indexOf("O que sua empresa oferece?") < html.indexOf(">Status<"));
   const detalhe = await renderDetail({
     perfilId: "p1",
     ordenacao: "prazo_proximo",
@@ -472,5 +472,30 @@ test("dashboard recomenda somente scores liberados e conta dados do usuário", a
   assert.match(vazio, new RegExp('href="/perfis/novo"'));
   assert.doesNotMatch(vazio, /Software nacional/);
   assert.equal(state.calls.some(({ rpc }) => rpc === "listar_oportunidades_paginadas_v2"), false);
+  assert.equal(state.aiCalls, 0);
+});
+
+test("oportunidades mostram dados ausentes sem inventar prazo, valor ou análise", async () => {
+  state.tables.oportunidades_editais = [{
+    ...opRow,
+    valor_estimado: 0,
+    data_publicacao: "",
+    data_abertura: "",
+    participacao_prazo_limite: "infinity",
+  }];
+
+  const lista = await renderList({ perfilId: "p1" });
+  assert.match(lista, /Valor estimado/);
+  assert.match(lista, /Não informado/);
+  assert.match(lista, /Consulte o edital/);
+  assert.doesNotMatch(lista, /R\$\s*0,00|<time /);
+  assert.doesNotMatch(lista, />Publicação<|>Abertura</);
+
+  const detalhe = await renderDetail({ perfilId: "p1" });
+  assert.match(detalhe, /Informações essenciais/);
+  assert.match(detalhe, /Não informada/);
+  assert.match(detalhe, /Nenhuma análise gerada/);
+  assert.match(detalhe, /Local de participação não identificado/);
+  assert.doesNotMatch(detalhe, /R\$\s*0,00|Prazo aberto|<time /);
   assert.equal(state.aiCalls, 0);
 });
