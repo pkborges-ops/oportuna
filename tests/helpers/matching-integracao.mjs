@@ -392,7 +392,7 @@ test('dashboard conta a base sem usar tamanho de página', async () => {
   state.tables.oportunidades_editais=Array.from({length:1200},(_,i)=>({...opRow,id:'o'+i}));
   const { default:Dashboard }=await import('../../app/(painel)/dashboard/page.tsx');
   const html=renderToStaticMarkup(await Dashboard());
-  assert.match(html,/1200/);
+  assert.match(html,/1\.200/);
   assert.ok(state.calls.some(c=>c.rpc==='resumo_oportunidades_ativas_v1'));
   assert.equal(state.calls.some(c=>c.table==='oportunidades_editais'),false);
 });
@@ -440,7 +440,37 @@ test('ciclo: dashboard conta acionáveis e mostra total completo separadamente',
   state.tables.oportunidades_editais=[opRow,{...opRow,id:'encerrada',status:'encerrada'}];
   const {default:Dashboard}=await import('../../app/(painel)/dashboard/page.tsx');
   const html=renderToStaticMarkup(await Dashboard());
-  assert.ok(html.includes('Oportunidades ativas / a confirmar'));assert.match(html,/Base completa: 2 oportunidades/);
+  assert.match(html,/Ativas ou com prazo a confirmar/);assert.match(html,/Base completa: 2 oportunidades/);
   const {obterResumoOportunidades}=await import('../../services/oportunidades-service.ts');
   const resumo=await obterResumoOportunidades();assert.equal(resumo.total,1);assert.equal(resumo.totalBase,2);
+});
+
+test("dashboard recomenda somente scores liberados e conta dados do usuário", async () => {
+  const { default: Dashboard } = await import("../../app/(painel)/dashboard/page.tsx");
+  state.tables.perfis_empresa.push({ ...perfilRow, id: "inativo", status: "inativo" });
+  state.tables.alertas_perfis = [
+    { id: "a1", usuario_id: "u1", ativo: true },
+    { id: "a2", usuario_id: "u1", ativo: false },
+    { id: "privado", usuario_id: "u2", ativo: true },
+  ];
+  const pago = renderToStaticMarkup(await Dashboard());
+  assert.match(pago, new RegExp("Perfis ativos</p><p[^>]*>1</p>"));
+  assert.match(pago, new RegExp("Alertas por e-mail</p><p[^>]*>1</p>"));
+  assert.match(pago, /Software nacional/);
+  assert.match(pago, /90% aderência/);
+  assert.doesNotMatch(pago, /Configure seus alertas/);
+
+  state.plan = "FREE";
+  const gratuito = renderToStaticMarkup(await Dashboard());
+  assert.match(gratuito, new RegExp("Alertas por e-mail</p><p[^>]*>0</p>"));
+  assert.match(gratuito, /Indisponíveis no plano atual/);
+  assert.doesNotMatch(gratuito, /90% aderência|Software nacional/);
+
+  state.tables.perfis_empresa = [];
+  state.calls = [];
+  const vazio = renderToStaticMarkup(await Dashboard());
+  assert.match(vazio, new RegExp('href="/perfis/novo"'));
+  assert.doesNotMatch(vazio, /Software nacional/);
+  assert.equal(state.calls.some(({ rpc }) => rpc === "listar_oportunidades_paginadas_v2"), false);
+  assert.equal(state.aiCalls, 0);
 });

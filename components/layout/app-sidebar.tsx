@@ -7,30 +7,30 @@ import { appConfig } from "@/lib/app-config";
 import { cn } from "@/lib/utils";
 
 const navegacao = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/perfis", label: "Perfis" },
+  { href: "/dashboard", label: "Início" },
+  { href: "/perfis", label: "Minha empresa" },
   { href: "/oportunidades", label: "Oportunidades" },
   { href: "/favoritos", label: "Favoritos" },
   { href: "/configuracoes", label: "Configurações" },
-  { href: "/planos", label: "Planos" },
+  { href: "/planos", label: "Meu plano" },
 ];
 
 export function AppSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="border-b border-divider bg-surface lg:min-h-screen lg:border-b-0 lg:border-r">
-      <div className="flex h-full flex-col gap-6 p-4 lg:p-5">
-        <Link href="/dashboard" className="grid gap-1">
-          <span className="brand-wordmark text-2xl text-brand-navy">
+    <aside className="brand-dark min-w-0 bg-brand-navy text-surface">
+      <div className="flex flex-col gap-3 p-4 lg:sticky lg:top-0 lg:gap-7 lg:p-6">
+        <Link href="/dashboard" className="grid w-fit gap-2 rounded-control">
+          <span className="brand-wordmark text-3xl text-surface lg:text-4xl">
             {appConfig.name}
           </span>
-          <span className="text-xs font-medium text-slate-500">
-            {appConfig.description}
+          <span className="hidden text-sm text-brand-light lg:block">
+            Da oportunidade à participação.
           </span>
         </Link>
 
-        <nav className="flex gap-2 overflow-x-auto p-1 lg:grid lg:overflow-visible">
+        <nav aria-label="Menu do painel" className="grid grid-cols-2 gap-1 p-1 sm:grid-cols-3 lg:grid-cols-1 lg:gap-2">
           {navegacao.map((item) => {
             const ativo =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -41,10 +41,10 @@ export function AppSidebar() {
                 aria-current={ativo ? "page" : undefined}
                 href={item.href}
                 className={cn(
-                  "whitespace-nowrap rounded-control px-3 py-2.5 text-sm font-medium transition",
+                  "flex min-h-11 items-center rounded-control px-3 py-2 text-sm font-medium transition-colors",
                   ativo
-                    ? "bg-brand-light font-semibold text-brand-navy"
-                    : "text-muted hover:bg-background hover:text-brand-navy",
+                    ? "bg-brand-cyan font-semibold text-brand-navy focus-visible:outline-surface"
+                    : "text-surface hover:bg-surface/10",
                 )}
               >
                 {item.label}
@@ -53,13 +53,6 @@ export function AppSidebar() {
           })}
         </nav>
 
-        <div className="mt-auto hidden rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 lg:block">
-          <p className="font-semibold text-slate-950">Alertas ativos</p>
-          <p className="mt-2 leading-6">
-            12 buscas monitoradas com notificações por e-mail para novas
-            oportunidades aderentes.
-          </p>
-        </div>
       </div>
     </aside>
   );
