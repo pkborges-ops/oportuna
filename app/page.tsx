@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { appConfig } from "@/lib/app-config";
+import { BrandWordmark } from "@/components/layout/brand-wordmark";
 
 const navigation = [
   { href: "#como-funciona", label: "Como funciona" },
@@ -47,8 +47,8 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-surface text-brand-navy">
       <header className="mx-auto grid max-w-7xl grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-4 px-5 py-5 sm:px-8 lg:grid-cols-[auto_1fr_auto]">
-        <Link href="/" className="brand-wordmark justify-self-start text-3xl sm:text-5xl">
-          {appConfig.name}
+        <Link href="/" className="justify-self-start rounded-control text-brand-navy">
+          <BrandWordmark className="block w-20 sm:w-28" />
         </Link>
 
         <nav aria-label="Navegação principal" className="col-span-2 row-start-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-divider pt-3 text-sm font-semibold lg:col-span-1 lg:row-start-1 lg:justify-center lg:gap-7 lg:border-0 lg:pt-0">

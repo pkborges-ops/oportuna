@@ -56,7 +56,10 @@ a {
 }
 
 @utility brand-wordmark {
-  @apply font-bold leading-none tracking-tight lowercase;
+  display: block;
+  aspect-ratio: 126 / 48;
+  background-color: currentColor;
+  mask: url("/images/licipa.svg") left center / contain no-repeat;
 }
 
 @utility brand-action {

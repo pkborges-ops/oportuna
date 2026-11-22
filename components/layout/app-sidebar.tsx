@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { appConfig } from "@/lib/app-config";
+import { BrandWordmark } from "@/components/layout/brand-wordmark";
 import { cn } from "@/lib/utils";
 
 const navegacao = [
@@ -22,9 +22,7 @@ export function AppSidebar() {
     <aside className="brand-dark min-w-0 bg-brand-navy text-surface">
       <div className="flex flex-col gap-3 p-4 lg:sticky lg:top-0 lg:gap-7 lg:p-6">
         <Link href="/dashboard" className="grid w-fit gap-2 rounded-control">
-          <span className="brand-wordmark text-3xl text-surface lg:text-4xl">
-            {appConfig.name}
-          </span>
+          <BrandWordmark className="block w-20 text-surface lg:w-24" />
           <span className="hidden text-sm text-brand-light lg:block">
             Da oportunidade à participação.
           </span>

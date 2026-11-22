@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { BrandWordmark } from "@/components/layout/brand-wordmark";
 import { appConfig } from "@/lib/app-config";
 
 type CadastroPageProps = {
@@ -26,7 +27,7 @@ export default async function CadastroPage({ searchParams }: CadastroPageProps) 
     <main className="grid min-h-screen place-items-center bg-background px-5 py-10">
       <Card className="w-full max-w-2xl">
         <CardHeader>
-          <p className="brand-wordmark mb-3 text-2xl text-brand-navy">{appConfig.name}</p>
+          <BrandWordmark className="mb-3 block w-16 text-brand-navy" />
           <CardTitle>Criar conta</CardTitle>
           <CardDescription>
             Configure o acesso inicial à {appConfig.name}.

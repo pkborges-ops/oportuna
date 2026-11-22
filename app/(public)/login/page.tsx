@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { BrandWordmark } from "@/components/layout/brand-wordmark";
 import { appConfig } from "@/lib/app-config";
 
 type LoginPageProps = {
@@ -52,7 +53,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="grid place-items-center p-5 sm:p-8">
           <Card className="w-full max-w-md border-0 shadow-none">
             <CardHeader className="px-0 sm:px-0">
-              <p className="brand-wordmark mb-3 text-2xl text-brand-navy">{appConfig.name}</p>
+              <BrandWordmark className="mb-3 block w-16 text-brand-navy" />
               <CardTitle className="text-2xl">
                 Entrar na {appConfig.name}
               </CardTitle>
