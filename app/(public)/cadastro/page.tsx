@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { cadastrar, entrarComGoogle } from "@/app/auth/actions";
+import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,7 +9,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { BrandWordmark } from "@/components/layout/brand-wordmark";
@@ -24,16 +24,16 @@ export default async function CadastroPage({ searchParams }: CadastroPageProps) 
   const params = await searchParams;
 
   return (
-    <main className="grid min-h-screen place-items-center bg-background px-5 py-10">
-      <Card className="w-full max-w-2xl">
-        <CardHeader>
+    <AuthPageShell>
+      <Card className="w-full max-w-md border-0 shadow-none">
+        <CardHeader className="px-0 sm:px-0">
           <BrandWordmark className="mb-3 block w-16 text-brand-navy" />
-          <CardTitle>Criar conta</CardTitle>
+          <h1 className="text-2xl font-semibold tracking-tight text-brand-navy">Criar conta</h1>
           <CardDescription>
             Configure o acesso inicial à {appConfig.name}.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0 pb-0 sm:px-0 sm:pb-0">
           {params.erro ? (
             <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">
               {params.erro}
@@ -92,6 +92,6 @@ export default async function CadastroPage({ searchParams }: CadastroPageProps) 
           </p>
         </CardContent>
       </Card>
-    </main>
+    </AuthPageShell>
   );
 }
