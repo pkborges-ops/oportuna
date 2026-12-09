@@ -32,10 +32,19 @@ if (faltando.length > 0) {
   process.exit(1);
 }
 
+let supabaseUrl;
 try {
-  new URL(env.NEXT_PUBLIC_SUPABASE_URL);
+  supabaseUrl = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
 } catch {
   console.error("NEXT_PUBLIC_SUPABASE_URL deve ser uma URL válida.");
+  process.exit(1);
+}
+
+if (
+  env.VERCEL_ENV === "production" &&
+  supabaseUrl.hostname === "uzmgxxhiedevsxedgqij.supabase.co"
+) {
+  console.error("O projeto Supabase de homologação não pode ser usado em produção.");
   process.exit(1);
 }
 

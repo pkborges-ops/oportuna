@@ -332,9 +332,11 @@ async function executarAlertaConfigurado({
   nomePerfil: string;
 }): Promise<ResultadoExecucaoAlerta> {
   try {
-    if (!process.env.OPENAI_API_KEY) {
+    const iaBloqueadaEmProducao = process.env.VERCEL_ENV === "production" &&
+      process.env.OPENAI_PAID_ENABLED !== "true";
+    if (iaBloqueadaEmProducao || !process.env.OPENAI_API_KEY) {
       console.info(
-        "[alertas] OPENAI_API_KEY ausente; usando apenas analises persistidas.",
+        "[alertas] IA indisponível; usando apenas análises persistidas.",
       );
     }
 

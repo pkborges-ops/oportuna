@@ -88,6 +88,10 @@ export async function gerarAnaliseOportunidade({
   oportunidade: Opportunity;
   perfil: Profile;
 }) {
+  if (process.env.VERCEL_ENV === "production" && process.env.OPENAI_PAID_ENABLED !== "true") {
+    throw new Error("Novas análises por IA estão indisponíveis no momento.");
+  }
+
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (!apiKey) {

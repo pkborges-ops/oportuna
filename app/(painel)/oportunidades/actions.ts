@@ -130,6 +130,10 @@ export async function analisarOportunidade(formData: FormData) {
     redirect(`${redirectTo}&mensagem=Analise existente reutilizada.`);
   }
 
+  if (process.env.VERCEL_ENV === "production" && process.env.OPENAI_PAID_ENABLED !== "true") {
+    redirecionarComErro(redirectTo, "Novas análises por IA estão indisponíveis no momento.");
+  }
+
   const { data: reserva, error: erroReserva } = await supabase.rpc("reservar_analise_ia_v1", {
     p_perfil_id: perfilId, p_oportunidade_id: oportunidadeId,
   });

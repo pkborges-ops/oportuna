@@ -33,7 +33,7 @@ jobs:
             --write-out '%{http_code}' \
             --connect-timeout 10 --max-time 70 \
             --header "Authorization: Bearer ${CRON_SECRET}" \
-            'https://oportuna-two.vercel.app/api/cron/pncp') || curl_exit=$?
+            'https://licipa.com.br/api/cron/pncp') || curl_exit=$?
 
           # Um 4xx recebido continua sendo erro mesmo se a leitura expirar depois.
           case "${http_status}" in
