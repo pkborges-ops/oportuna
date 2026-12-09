@@ -11,17 +11,16 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    "bg-cyan-400 text-slate-950 shadow-sm shadow-cyan-950/20 hover:bg-cyan-300",
+  primary: "brand-action",
   secondary:
-    "border border-slate-200 bg-white text-slate-900 hover:bg-slate-50",
-  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+    "border border-field-border bg-surface text-brand-navy hover:bg-brand-light",
+  ghost: "text-muted hover:bg-brand-light hover:text-brand-navy",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
-  lg: "h-11 px-5 text-base",
+  sm: "min-h-9 px-3 text-sm",
+  md: "min-h-11 px-4 text-sm",
+  lg: "min-h-12 px-5 text-base",
 };
 
 export function buttonClassName({
@@ -34,8 +33,7 @@ export function buttonClassName({
   size?: ButtonSize;
 } = {}) {
   return cn(
-    "inline-flex items-center justify-center rounded-md font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
-    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-500",
+    "inline-flex items-center justify-center rounded-control font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
     variants[variant],
     sizes[size],
     className,

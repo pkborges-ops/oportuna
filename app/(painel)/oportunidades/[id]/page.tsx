@@ -16,7 +16,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { formatarData, formatarMoeda, formatarStatus } from "@/lib/formatters";
+import { formatarStatus } from "@/lib/formatters";
+import { apresentarData, apresentarLocal, apresentarPrazo, apresentarValorEstimado, lerPrazo } from "@/lib/oportunidades/apresentacao";
 import { obterApresentacaoOrigem } from "@/lib/oportunidades/apresentacao-origem";
 import type { SituacaoOperacional } from "@/lib/oportunidades/ciclo-vida";
 import { buscarAnalisePorPerfil } from "@/services/analises-service";
@@ -38,27 +39,13 @@ import type { OpportunityParticipation } from "@/types";
 const mensagemParticipacaoNaoIdentificada =
   "Local de participação não identificado automaticamente. Consulte o edital e os anexos para confirmar onde enviar a proposta ou realizar o credenciamento.";
 
-function formatarDataHora(data?: string) {
-  if (!data) {
-    return "";
-  }
-
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(data));
-}
-
 function obterStatusPrazo(data?: string) {
-  if (!data) {
-    return null;
-  }
+  const prazo = lerPrazo(data)?.getTime();
+  if (prazo === undefined) return null;
+  const restante = prazo - Date.now();
+  const dias = Math.ceil(restante / (1000 * 60 * 60 * 24));
 
-  const prazo = new Date(data).getTime();
-  const agora = Date.now();
-  const dias = Math.ceil((prazo - agora) / (1000 * 60 * 60 * 24));
-
-  if (dias < 0) {
+  if (restante <= 0) {
     return {
       label: "Prazo encerrado",
       className: "bg-red-100 text-red-800",
@@ -83,7 +70,7 @@ function temDadosParticipacao(participacao?: OpportunityParticipation) {
     participacao?.portal ||
     participacao?.url ||
     participacao?.forma ||
-    participacao?.prazoLimite ||
+    lerPrazo(participacao?.prazoLimite) ||
     participacao?.observacoes,
   );
 }
@@ -96,17 +83,17 @@ function ComoParticipar({
   situacao?: SituacaoOperacional;
 }) {
   const temDados = temDadosParticipacao(participacao);
+  const prazo = apresentarPrazo(participacao?.prazoLimite);
   const statusPrazo = situacao === "encerrada" ? null : obterStatusPrazo(participacao?.prazoLimite);
 
   return (
-    <Card className="border-cyan-200 bg-cyan-50/60">
+    <Card id="como-participar" className="scroll-mt-6 bg-brand-light/60">
       <CardHeader>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <CardTitle>Como participar</CardTitle>
             <CardDescription>
-              Próximo passo prático para enviar a proposta ou fazer o
-              credenciamento.
+              Confira onde enviar a proposta ou fazer o credenciamento. O edital e seus anexos trazem os requisitos oficiais.
             </CardDescription>
           </div>
           {statusPrazo ? (
@@ -137,9 +124,7 @@ function ComoParticipar({
               <div>
                 <p className="text-slate-500">Prazo limite</p>
                 <p className="font-semibold text-slate-950">
-                  {participacao?.prazoLimite
-                    ? formatarDataHora(participacao.prazoLimite)
-                    : "Não informado"}
+                  {prazo ? <time dateTime={participacao?.prazoLimite}>{prazo} (Brasília)</time> : "Não informado"}
                 </p>
               </div>
               <div>
@@ -162,15 +147,15 @@ function ComoParticipar({
                 rel="noreferrer"
                 className={buttonClassName({
                   size: "lg",
-                  className: "w-full shadow-md shadow-cyan-950/20 sm:w-fit",
+                  className: "w-full shadow-md shadow-brand-navy/20 sm:w-fit",
                 })}
               >
-                Acessar participação
+                Abrir portal de participação
               </a>
             ) : null}
           </>
         ) : (
-          <div className="rounded-md border border-cyan-200 bg-white p-4 text-sm font-medium leading-6 text-slate-700">
+          <div className="rounded-md border border-divider bg-white p-4 text-sm font-medium leading-6 text-slate-700">
             {mensagemParticipacaoNaoIdentificada}
           </div>
         )}
@@ -203,16 +188,23 @@ export default async function DetalheOportunidadePage({
     aderencia: perfilSelecionado ? query.aderencia : undefined,
   };
   const destino = montarDestino(contexto, `/oportunidades/${oportunidade.id}`);
-  const match = perfilSelecionado
-    ? await calcularMatchOportunidade(perfilSelecionado.id, oportunidade.id)
-    : undefined;
-  const analise = perfilSelecionado
-    ? await buscarAnalisePorPerfil(oportunidade.id, perfilSelecionado.id)
-    : undefined;
+  const [match, analise] = perfilSelecionado
+    ? await Promise.all([
+        calcularMatchOportunidade(perfilSelecionado.id, oportunidade.id),
+        buscarAnalisePorPerfil(oportunidade.id, perfilSelecionado.id),
+      ])
+    : [];
+  const prazo = apresentarPrazo(oportunidade.participacao?.prazoLimite);
 
   return (
     <div className="grid gap-6">
-      <section className="grid gap-3">
+      <Link
+        href={montarDestino(contexto)}
+        className="w-fit rounded-control text-sm font-semibold text-brand-ink underline underline-offset-4"
+      >
+        Voltar às oportunidades
+      </Link>
+      <section aria-labelledby="resumo-oportunidade" className="grid gap-4 rounded-panel border border-divider bg-linear-to-br from-surface to-brand-light p-5 sm:p-7">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-wrap gap-2">
             <BadgeSituacao situacao={oportunidade.situacaoOperacional ?? "indeterminada"} />
@@ -254,14 +246,27 @@ export default async function DetalheOportunidadePage({
         ) : oportunidade.situacaoOperacional === "indeterminada" ? (
           <p className="text-sm text-amber-800">Prazo não confirmado. Confira a janela de participação no edital.</p>
         ) : null}
-        <h2 className="text-2xl font-semibold text-slate-950">
-          {oportunidade.titulo}
+        <h2 id="resumo-oportunidade" className="break-words text-3xl font-bold tracking-tight text-brand-navy sm:text-4xl">
+          {oportunidade.titulo || "Oportunidade sem título informado"}
         </h2>
-        <p className="max-w-4xl leading-7 text-slate-600">
-          {oportunidade.objeto}
+        <p className="max-w-4xl break-words leading-7 text-muted">
+          {oportunidade.objeto || "Objeto não informado. Consulte o edital para conferir o que está sendo contratado."}
         </p>
+        <a href="#como-participar" className="w-fit rounded-control text-sm font-semibold text-brand-ink underline underline-offset-4">
+          Como participar
+        </a>
       </section>
 
+      {query.erro ? (
+        <p role="alert" className="rounded-control border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">
+          {query.erro}
+        </p>
+      ) : null}
+      {query.mensagem ? (
+        <p role="status" className="rounded-control border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
+          {query.mensagem}
+        </p>
+      ) : null}
       {plano.codigo === "FREE" && query.erro?.includes("favoritos") ? (
         <UpgradePrompt titulo="Limite de favoritos" descricao="Seu plano Free permite 5 favoritos."
           recurso="favoritos" />
@@ -269,10 +274,94 @@ export default async function DetalheOportunidadePage({
 
       <Card>
         <CardHeader>
+          <CardTitle>Informações essenciais</CardTitle>
+          <CardDescription>
+            Confira o prazo e consulte a publicação oficial antes de preparar a proposta.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 text-sm">
+          <dl className="grid gap-3 rounded-control bg-background p-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-muted">Órgão</dt>
+              <dd className="break-words font-medium text-brand-navy">
+                {oportunidade.orgao || "Não informado"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Local</dt>
+              <dd className="break-words font-medium text-brand-navy">
+                {apresentarLocal(oportunidade.cidade, oportunidade.uf)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Modalidade</dt>
+              <dd className="break-words font-medium text-brand-navy">
+                {oportunidade.modalidade || "Não informada"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Valor estimado</dt>
+              <dd className="break-words font-medium text-brand-navy">
+                {apresentarValorEstimado(oportunidade.valorEstimado)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Publicação</dt>
+              <dd className="break-words font-medium text-brand-navy">
+                {apresentarData(oportunidade.dataPublicacao)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Abertura</dt>
+              <dd className="break-words font-medium text-brand-navy">
+                {apresentarData(oportunidade.dataAbertura)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Prazo para propostas</dt>
+              <dd className="break-words font-medium text-brand-navy">
+                {prazo ? <time dateTime={oportunidade.participacao?.prazoLimite}>{prazo} (Brasília)</time> : "Consulte o edital"}
+              </dd>
+            </div>
+            {origem?.campos.map((campo) => (
+              <div key={campo.label}>
+                <dt className="text-muted">{campo.label}</dt>
+                <dd className="break-words font-medium text-brand-navy">
+                  {campo.valor}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {origem ? (
+            <a
+              href={origem.link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClassName({ className: "w-full sm:w-fit" })}
+            >
+              {origem.link.label}
+            </a>
+          ) : null}
+          {oportunidade.tags.length ? (
+            <div className="flex flex-wrap gap-2 border-t border-divider pt-4">
+            {oportunidade.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+              >
+                {tag}
+              </span>
+            ))}
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Aderência ao perfil</CardTitle>
           <CardDescription>
-            Cálculo determinístico por perfil. A análise por IA é opcional e
-            manual.
+            Compare o objeto da licitação com o que sua empresa oferece. A compatibilidade não confirma que a empresa cumpre as exigências do edital.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -297,7 +386,7 @@ export default async function DetalheOportunidadePage({
                 <select
                   name="perfilId"
                   defaultValue={perfilSelecionado?.id ?? ""}
-                  className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950"
+                  className="form-control"
                 >
                   <option value="">Selecione um perfil</option>
                   {perfis.map((perfil) => (
@@ -315,16 +404,13 @@ export default async function DetalheOportunidadePage({
           ) : (
             <Link
               href="/perfis/novo"
-              className="text-sm font-semibold text-cyan-800 underline"
+              className="text-sm font-semibold text-brand-ink underline"
             >
               Criar perfil de empresa
             </Link>
           )}
           {perfilSelecionado && !match ? (
             <div className="grid gap-3">
-              {query.erro?.includes("scores") ? (
-                <p className="text-sm font-medium text-red-800">{query.erro}</p>
-              ) : null}
               <form action={desbloquearScore}>
                 <input type="hidden" name="perfilId" value={perfilSelecionado.id} />
                 <input type="hidden" name="oportunidadeId" value={oportunidade.id} />
@@ -350,163 +436,65 @@ export default async function DetalheOportunidadePage({
               Selecione um perfil para calcular aderência.
             </p>
           ) : null}
-          <Link
-            href={montarDestino(contexto)}
-            className="text-sm font-semibold text-cyan-800 underline"
-          >
-            Voltar às oportunidades
-          </Link>
         </CardContent>
       </Card>
 
-      <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="grid gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Dados da oportunidade</CardTitle>
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <CardTitle>Análise com IA</CardTitle>
               <CardDescription>
-                Informacoes principais para qualificacao comercial.
+                Use a análise como apoio. Confirme prazos, documentos e demais exigências no edital oficial.
               </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 text-sm">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <p className="text-slate-500">Orgao</p>
-                  <p className="font-medium text-slate-950">
-                    {oportunidade.orgao}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Local</p>
-                  <p className="font-medium text-slate-950">
-                    {oportunidade.cidade}/{oportunidade.uf}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Modalidade</p>
-                  <p className="font-medium text-slate-950">
-                    {oportunidade.modalidade}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Valor estimado</p>
-                  <p className="font-medium text-slate-950">
-                    {formatarMoeda(oportunidade.valorEstimado)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Publicação</p>
-                  <p className="font-medium text-slate-950">
-                    {formatarData(oportunidade.dataPublicacao)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Abertura</p>
-                  <p className="font-medium text-slate-950">
-                    {formatarData(oportunidade.dataAbertura)}
-                  </p>
-                </div>
-                {origem?.campos.map((campo) => (
-                  <div key={campo.label}>
-                    <p className="text-slate-500">{campo.label}</p>
-                    <p className="break-all font-medium text-slate-950">
-                      {campo.valor}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              {origem ? (
-                <a
-                  href={origem.link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonClassName({ className: "w-full sm:w-fit" })}
-                >
-                  {origem.link.label}
-                </a>
-              ) : null}
-              <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
-                {oportunidade.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <ComoParticipar participacao={oportunidade.participacao} situacao={oportunidade.situacaoOperacional} />
-        </div>
-
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <CardTitle>Analise por IA</CardTitle>
-                <CardDescription>
-                  Análise aprofundada, gerada manualmente para o perfil
-                  selecionado.
-                </CardDescription>
-              </div>
-              {analise ? (
-                <span className="w-fit rounded-md bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
-                  {analise.score}% · análise por IA
-                </span>
-              ) : null}
             </div>
-          </CardHeader>
-          <CardContent className="grid gap-5">
-            {query.erro ? (
-              <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">
-                {query.erro}
-              </div>
-            ) : null}
-            {plano.codigo === "FREE" && query.erro?.includes("análises") ? (
-              <UpgradePrompt titulo="Limite de análises por IA"
-                descricao="O Free inclui uma análise de demonstração."
-                recurso="ia" />
-            ) : null}
-            {query.mensagem ? (
-              <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
-                {query.mensagem}
-              </div>
-            ) : null}
-
-            {perfilSelecionado ? (
-              <form action={analisarOportunidade}>
-                <input
-                  type="hidden"
-                  name="oportunidadeId"
-                  value={oportunidade.id}
-                />
-                <input
-                  type="hidden"
-                  name="perfilId"
-                  value={perfilSelecionado.id}
-                />
-                <Button type="submit" disabled={Boolean(analise)}>
-                  {analise ? "Análise já gerada" : "Analisar oportunidade"}
-                </Button>
-              </form>
-            ) : null}
-
             {analise ? (
-              <>
-                <div className="rounded-lg bg-slate-50 p-4 text-sm leading-6 text-slate-700">
-                  <p className="font-semibold text-slate-950">Resumo</p>
-                  <p className="mt-2">{analise.resumo}</p>
-                </div>
-                <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4 text-sm leading-6 text-cyan-950">
-                  <span className="font-semibold">Justificativa: </span>
-                  {analise.justificativa}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-slate-950">
-                    Pontos de atenção
-                  </h3>
+              <span className="w-fit rounded-md bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-800">
+                {analise.score}% · análise por IA
+              </span>
+            ) : null}
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-5">
+          {plano.codigo === "FREE" && query.erro?.includes("análises") ? (
+            <UpgradePrompt titulo="Limite de análises por IA"
+              descricao="O Free inclui uma análise de demonstração."
+              recurso="ia" />
+          ) : null}
+
+          {perfilSelecionado ? (
+            <form action={analisarOportunidade}>
+              <input
+                type="hidden"
+                name="oportunidadeId"
+                value={oportunidade.id}
+              />
+              <input
+                type="hidden"
+                name="perfilId"
+                value={perfilSelecionado.id}
+              />
+              <Button type="submit" disabled={Boolean(analise)}>
+                {analise ? "Análise já gerada" : "Analisar oportunidade"}
+              </Button>
+            </form>
+          ) : null}
+
+          {analise ? (
+            <>
+              <div className="rounded-lg bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+                <p className="font-semibold text-slate-950">Resumo</p>
+                <p className="mt-2">{analise.resumo}</p>
+              </div>
+              <div className="rounded-lg border border-divider bg-brand-light p-4 text-sm leading-6 text-brand-navy">
+                <span className="font-semibold">Justificativa: </span>
+                {analise.justificativa}
+              </div>
+              <div>
+                <h3 className="font-semibold text-slate-950">
+                  Pontos de atenção
+                </h3>
+                {analise.pontosAtencao.length ? (
                   <ul className="mt-3 grid gap-2 text-sm text-slate-600">
                     {analise.pontosAtencao.map((item) => (
                       <li key={item} className="rounded-md bg-amber-50 p-3">
@@ -514,22 +502,28 @@ export default async function DetalheOportunidadePage({
                       </li>
                     ))}
                   </ul>
-                </div>
-                <p className="text-sm text-slate-500">
-                  Perfil usado na análise:{" "}
-                  <span className="font-semibold text-slate-950">
-                    {perfilSelecionado?.nomeEmpresa}
-                  </span>
-                </p>
-              </>
-            ) : perfilSelecionado ? (
-              <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-                Nenhuma análise gerada para este perfil ainda.
+                ) : (
+                  <p className="mt-2 text-sm text-muted">A análise não registrou pontos de atenção. Confira as exigências no edital.</p>
+                )}
               </div>
-            ) : null}
-          </CardContent>
-        </Card>
-      </section>
+              <p className="text-sm text-slate-500">
+                Perfil usado na análise:{" "}
+                <span className="font-semibold text-slate-950">
+                  {perfilSelecionado?.nomeEmpresa}
+                </span>
+              </p>
+            </>
+          ) : perfilSelecionado ? (
+            <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+              Nenhuma análise gerada para este perfil ainda.
+            </div>
+          ) : (
+            <p className="text-sm text-muted">Selecione um perfil da empresa na seção de aderência para usar a análise.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <ComoParticipar participacao={oportunidade.participacao} situacao={oportunidade.situacaoOperacional} />
     </div>
   );
 }

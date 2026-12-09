@@ -55,7 +55,7 @@ function erroLogin(auth) {
   // Códigos conhecidos viram textos fixos; nunca refletir message/error externos.
   const codigo = auth.data?.code ?? auth.data?.error_code;
   switch (codigo) {
-    case 'invalid_credentials': return 'e-mail ou senha do Oportuna inválidos, ou conta inexistente na homologação; não use a senha do Gmail';
+    case 'invalid_credentials': return 'e-mail ou senha da aplicação inválidos, ou conta inexistente na homologação; não use a senha do Gmail';
     case 'email_not_confirmed': return 'e-mail ainda não confirmado; confirme o cadastro da homologação';
     case 'email_provider_disabled': return 'login por e-mail desabilitado na homologação';
     case 'user_banned': return 'conta bloqueada pelo serviço de autenticação';

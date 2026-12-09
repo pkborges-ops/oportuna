@@ -90,7 +90,7 @@ test('isolamento: perfil alheio com HTTP 200 inclusive vazio é FAIL', async () 
 });
 test('isolamento: diagnóstico de login identifica a conta e sanitiza o erro externo', async () => {
   const casos = [
-    [400, { code: 'invalid_credentials' }, /Conta B: e-mail ou senha do Oportuna inválidos/],
+    [400, { code: 'invalid_credentials' }, /Conta B: e-mail ou senha da aplicação inválidos/],
     [400, { error_code: 'email_not_confirmed' }, /Conta B: e-mail ainda não confirmado/],
     [429, {}, /Conta B: limite de tentativas atingido/],
     [503, {}, /Conta B: serviço de autenticação indisponível/],

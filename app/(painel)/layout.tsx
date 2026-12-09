@@ -33,11 +33,11 @@ export default async function PainelLayout({
     typeof claims.email === "string" ? claims.email : "Sessão ativa";
 
   return (
-    <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[280px_1fr]">
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[280px_1fr]">
       <AppSidebar />
       <div className="min-w-0">
         <AppHeader nomeUsuario={nomeUsuario} emailUsuario={emailUsuario} />
-        <main className="mx-auto w-full max-w-7xl p-5 lg:p-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl p-4 sm:p-5 lg:p-8">{children}</main>
       </div>
     </div>
   );

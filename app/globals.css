@@ -1,20 +1,32 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-navy: #050b20;
+  --color-brand-cyan: #00c9df;
+  --color-brand-light: #eafbfe;
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-muted: #475569;
+  --color-divider: #dbe4ee;
+  --color-field-border: #7a8ba2;
+  --color-brand-ink: #006575;
+  --color-brand-hover: #00b6cc;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+}
+
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --focus-color: var(--color-brand-ink);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-background);
+  color: var(--color-brand-navy);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
@@ -24,4 +36,36 @@ body {
 
 a {
   text-decoration: none;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .ui-card {
+    @apply rounded-panel border border-divider bg-surface shadow-sm;
+  }
+}
+
+@utility brand-dark {
+  --focus-color: var(--color-brand-cyan);
+}
+
+@utility brand-wordmark {
+  display: block;
+  aspect-ratio: 126 / 48;
+  background-color: currentColor;
+  mask: url("/images/licipa.svg") left center / contain no-repeat;
+}
+
+@utility brand-action {
+  @apply rounded-control bg-brand-cyan font-semibold text-brand-navy shadow-sm transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility form-control {
+  @apply min-h-11 w-full rounded-control border border-field-border bg-surface px-3 text-base text-brand-navy transition-colors placeholder:text-muted focus:border-brand-ink sm:text-sm;
 }

@@ -158,7 +158,7 @@ test("filtros existentes e aderência alteram os resultados", async () => {
 test("vários perfis ativos exigem escolha; sem seleção não há score global nem filtro", async () => {
   state.tables.perfis_empresa.push({ ...perfilRow, id: "p2" });
   const html = await renderList({ aderencia: "baixa" });
-  assert.match(html, /Selecione um perfil para calcular aderência/);
+  assert.match(html, /Selecione um perfil para ver a compatibilidade/);
   assert.match(html, /Software nacional/);
   assert.doesNotMatch(html, /% aderência|% match|name="aderencia"/);
 });
@@ -296,9 +296,9 @@ test("UX: ordenação e limpar filtros mantêm contexto entre lista e detalhes",
   assert.match(html, /value="prazo_proximo" selected=""/);
   assert.match(html, /href="\/oportunidades\?perfilId=p1"[^>]*>Limpar filtros/);
   assert.ok(
-    html.indexOf("Perfil da empresa") < html.indexOf("Buscar oportunidade"),
+    html.indexOf("Perfil da empresa") < html.indexOf("O que sua empresa oferece?"),
   );
-  assert.ok(html.indexOf("Buscar oportunidade") < html.indexOf(">Status<"));
+  assert.ok(html.indexOf("O que sua empresa oferece?") < html.indexOf(">Status<"));
   const detalhe = await renderDetail({
     perfilId: "p1",
     ordenacao: "prazo_proximo",
@@ -392,7 +392,7 @@ test('dashboard conta a base sem usar tamanho de página', async () => {
   state.tables.oportunidades_editais=Array.from({length:1200},(_,i)=>({...opRow,id:'o'+i}));
   const { default:Dashboard }=await import('../../app/(painel)/dashboard/page.tsx');
   const html=renderToStaticMarkup(await Dashboard());
-  assert.match(html,/1200/);
+  assert.match(html,/1\.200/);
   assert.ok(state.calls.some(c=>c.rpc==='resumo_oportunidades_ativas_v1'));
   assert.equal(state.calls.some(c=>c.table==='oportunidades_editais'),false);
 });
@@ -440,7 +440,62 @@ test('ciclo: dashboard conta acionáveis e mostra total completo separadamente',
   state.tables.oportunidades_editais=[opRow,{...opRow,id:'encerrada',status:'encerrada'}];
   const {default:Dashboard}=await import('../../app/(painel)/dashboard/page.tsx');
   const html=renderToStaticMarkup(await Dashboard());
-  assert.ok(html.includes('Oportunidades ativas / a confirmar'));assert.match(html,/Base completa: 2 oportunidades/);
+  assert.match(html,/Ativas ou com prazo a confirmar/);assert.match(html,/Base completa: 2 oportunidades/);
   const {obterResumoOportunidades}=await import('../../services/oportunidades-service.ts');
   const resumo=await obterResumoOportunidades();assert.equal(resumo.total,1);assert.equal(resumo.totalBase,2);
+});
+
+test("dashboard recomenda somente scores liberados e conta dados do usuário", async () => {
+  const { default: Dashboard } = await import("../../app/(painel)/dashboard/page.tsx");
+  state.tables.perfis_empresa.push({ ...perfilRow, id: "inativo", status: "inativo" });
+  state.tables.alertas_perfis = [
+    { id: "a1", usuario_id: "u1", ativo: true },
+    { id: "a2", usuario_id: "u1", ativo: false },
+    { id: "privado", usuario_id: "u2", ativo: true },
+  ];
+  const pago = renderToStaticMarkup(await Dashboard());
+  assert.match(pago, new RegExp("Perfis ativos</p><p[^>]*>1</p>"));
+  assert.match(pago, new RegExp("Alertas por e-mail</p><p[^>]*>1</p>"));
+  assert.match(pago, /Software nacional/);
+  assert.match(pago, /90% aderência/);
+  assert.doesNotMatch(pago, /Configure seus alertas/);
+
+  state.plan = "FREE";
+  const gratuito = renderToStaticMarkup(await Dashboard());
+  assert.match(gratuito, new RegExp("Alertas por e-mail</p><p[^>]*>0</p>"));
+  assert.match(gratuito, /Indisponíveis no plano atual/);
+  assert.doesNotMatch(gratuito, /90% aderência|Software nacional/);
+
+  state.tables.perfis_empresa = [];
+  state.calls = [];
+  const vazio = renderToStaticMarkup(await Dashboard());
+  assert.match(vazio, new RegExp('href="/perfis/novo"'));
+  assert.doesNotMatch(vazio, /Software nacional/);
+  assert.equal(state.calls.some(({ rpc }) => rpc === "listar_oportunidades_paginadas_v2"), false);
+  assert.equal(state.aiCalls, 0);
+});
+
+test("oportunidades mostram dados ausentes sem inventar prazo, valor ou análise", async () => {
+  state.tables.oportunidades_editais = [{
+    ...opRow,
+    valor_estimado: 0,
+    data_publicacao: "",
+    data_abertura: "",
+    participacao_prazo_limite: "infinity",
+  }];
+
+  const lista = await renderList({ perfilId: "p1" });
+  assert.match(lista, /Valor estimado/);
+  assert.match(lista, /Não informado/);
+  assert.match(lista, /Consulte o edital/);
+  assert.doesNotMatch(lista, /R\$\s*0,00|<time /);
+  assert.doesNotMatch(lista, />Publicação<|>Abertura</);
+
+  const detalhe = await renderDetail({ perfilId: "p1" });
+  assert.match(detalhe, /Informações essenciais/);
+  assert.match(detalhe, /Não informada/);
+  assert.match(detalhe, /Nenhuma análise gerada/);
+  assert.match(detalhe, /Local de participação não identificado/);
+  assert.doesNotMatch(detalhe, /R\$\s*0,00|Prazo aberto|<time /);
+  assert.equal(state.aiCalls, 0);
 });

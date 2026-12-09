@@ -1,4 +1,5 @@
 export const appConfig = {
-  name: "Oportuna",
+  name: "Licipa",
+  concept: "Licitação + Participação",
   description: "Encontre oportunidades para vender ao governo com IA.",
 } as const;

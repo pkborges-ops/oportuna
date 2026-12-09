@@ -21,7 +21,7 @@ export function UpgradePrompt({ titulo, descricao, recurso }: {
   recurso: string;
 }) {
   return (
-    <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-4 text-sm text-cyan-950">
+    <div className="rounded-lg border border-divider bg-brand-light p-4 text-sm text-brand-navy">
       <p className="font-semibold">{titulo}</p>
       <p className="mt-1">{descricao}</p>
       <Link href={`/planos?recurso=${encodeURIComponent(recurso)}`}
