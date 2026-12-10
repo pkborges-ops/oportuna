@@ -158,6 +158,8 @@ export async function listarContratacoesPncp({
     String(pagina),
   );
 
+  url.searchParams.set("tamanhoPagina", "500");
+
   if (uf?.trim()) {
     url.searchParams.set(
       "uf",
