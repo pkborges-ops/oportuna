@@ -1,6 +1,6 @@
 const PNCP_BASE_URL = "https://pncp.gov.br/api/consulta";
-const MAX_TENTATIVAS = 3;
-const TIMEOUT_TENTATIVA_MS = 6_000;
+const MAX_TENTATIVAS = 2;
+const TIMEOUT_TENTATIVA_MS = 20_000;
 
 async function consultarPncp(url: URL): Promise<{ status: number; corpo: string }> {
   for (let tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa += 1) {

@@ -17,7 +17,7 @@ export type RepositorioPncp = {
   concluir: (checkpoint: CheckpointPncp, proximaPagina: number, concluido: boolean) => Promise<void>;
 };
 
-// Uma página: PNCP <= 19,5s + três operações de banco <= 5s cada.
+// Uma página: PNCP <= 40,5s + três operações de banco <= 5s cada.
 // A reserva expira sozinha; nenhuma gravação extra é necessária em caso de falha.
 export async function processarLotePncp(
   dataFinal: string,
