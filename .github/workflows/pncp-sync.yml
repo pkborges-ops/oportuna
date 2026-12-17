@@ -14,11 +14,12 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 14
     steps:
-      - name: Disparar lote PNCP
+      - name: Processar páginas do PNCP
         shell: bash
         env:
+          EVENTO: ${{ github.event_name }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [[ -z "${CRON_SECRET}" ]]; then
@@ -26,37 +27,40 @@ jobs:
             exit 1
           fi
 
-          # Sem verbose, corpo de resposta, redirects ou retries adicionais.
-          # O próximo disparo retoma o checkpoint persistido pelo endpoint.
-          curl_exit=0
-          http_status=$(curl --silent --output /dev/null \
-            --write-out '%{http_code}' \
-            --connect-timeout 10 --max-time 70 \
-            --header "Authorization: Bearer ${CRON_SECRET}" \
-            'https://oportuna-two.vercel.app/api/cron/pncp') || curl_exit=$?
-
-          # Um 4xx recebido continua sendo erro mesmo se a leitura expirar depois.
-          case "${http_status}" in
-            4??)
-              echo "::error::PNCP retornou HTTP ${http_status}; revisar autorização/configuração."
+          set -euo pipefail
+          limite=8
+          if [[ "$EVENTO" == workflow_dispatch ]]; then limite=80; fi
+          arquivo=$(mktemp)
+          trap 'rm -f "$arquivo"' EXIT
+          declare -A concluidas=()
+          for ((i=1; i<=limite; i++)); do
+            if (( SECONDS >= 720 )); then break; fi
+            if ! status=$(curl --silent --output "$arquivo" --write-out '%{http_code}' \
+              --connect-timeout 10 --max-time 70 \
+              --header "Authorization: Bearer ${CRON_SECRET}" \
+              'https://licipa.com.br/api/cron/pncp'); then
+              echo "::error::Falha de transporte no lote $i."
               exit 1
-              ;;
-          esac
-
-          if [[ "${curl_exit}" -ne 0 ]]; then
-            echo "::warning::Falha de transporte/timeout (curl ${curl_exit}); nova tentativa no próximo disparo."
-            exit 0
-          fi
-
-          case "${http_status}" in
-            200)
-              echo "Lote PNCP concluído: HTTP 200."
-              ;;
-            5??)
-              echo "::warning::PNCP retornou HTTP ${http_status}; nova tentativa no próximo disparo."
-              ;;
-            *)
-              echo "::error::Resposta HTTP inesperada: ${http_status}."
+            fi
+            if [[ "$status" != 200 ]] || ! jq -e '.ok == true and (.resultado.ocupado | type == "boolean")' "$arquivo" >/dev/null 2>&1; then
+              echo "::error::Resposta inválida no lote $i (HTTP $status)."
               exit 1
-              ;;
-          esac
+            fi
+            if jq -e '.resultado.ocupado' "$arquivo" >/dev/null; then
+              echo "::warning::Sem checkpoint disponível. Encerrando sem repetir a chamada."
+              break
+            fi
+            if ! jq -e '.resultado | (.modalidade.id | IN(4,6,8,12)) and .paginasProcessadas == 1 and
+              ([.paginaInicial,.proximaPagina,.gravadas] | all(type == "number")) and
+              ((.cicloConcluido == true and .proximaPagina == 1) or
+               (.cicloConcluido == false and .proximaPagina == .paginaInicial + 1))' "$arquivo" >/dev/null 2>&1; then
+              echo "::error::Progresso inválido no lote $i."
+              exit 1
+            fi
+            jq -c '.resultado | {modalidade:.modalidade.id,paginaInicial,gravadas,proximaPagina,cicloConcluido}' "$arquivo"
+            if jq -e '.resultado.cicloConcluido' "$arquivo" >/dev/null; then
+              id=$(jq -r '.resultado.modalidade.id' "$arquivo")
+              concluidas[$id]=1
+              if (( ${#concluidas[@]} == 4 )); then break; fi
+            fi
+          done
