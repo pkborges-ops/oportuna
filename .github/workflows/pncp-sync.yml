@@ -28,13 +28,16 @@ jobs:
           fi
 
           set -euo pipefail
-          limite=8
-          if [[ "$EVENTO" == workflow_dispatch ]]; then limite=80; fi
+          limite=3
+          if [[ "$EVENTO" == workflow_dispatch ]]; then limite=8; fi
           arquivo=$(mktemp)
           trap 'rm -f "$arquivo"' EXIT
-          declare -A concluidas=()
+          falhas=0
           for ((i=1; i<=limite; i++)); do
-            if (( SECONDS >= 720 )); then break; fi
+            if (( i > 1 )); then
+              if (( SECONDS >= 630 )); then break; fi
+              sleep 90
+            fi
             if ! status=$(curl --silent --output "$arquivo" --write-out '%{http_code}' \
               --connect-timeout 10 --max-time 70 \
               --header "Authorization: Bearer ${CRON_SECRET}" \
@@ -42,25 +45,24 @@ jobs:
               echo "::error::Falha de transporte no lote $i."
               exit 1
             fi
-            if [[ "$status" != 200 ]] || ! jq -e '.ok == true and (.resultado.ocupado | type == "boolean")' "$arquivo" >/dev/null 2>&1; then
-              echo "::error::Resposta inválida no lote $i (HTTP $status)."
+            case "$status" in
+              500|502|503|504)
+                echo "::warning::HTTP $status no lote $i. Checkpoints preservados."
+                falhas=$((falhas+1))
+                if (( falhas >= 2 )); then exit 1; fi
+                continue ;;
+              200) ;;
+              *) echo "::error::HTTP $status no lote $i."; exit 1 ;;
+            esac
+            if ! jq -e '.ok == true and (.resultado | type == "object" or type == "array")' "$arquivo" >/dev/null 2>&1; then
+              echo "::error::Resposta inválida no lote $i."
               exit 1
             fi
-            if jq -e '.resultado.ocupado' "$arquivo" >/dev/null; then
-              echo "::warning::Sem checkpoint disponível. Encerrando sem repetir a chamada."
+            if jq -e '.resultado | objects | .ocupado == true' "$arquivo" >/dev/null; then
+              echo "::warning::Sem checkpoint disponível."
               break
             fi
-            if ! jq -e '.resultado | (.modalidade.id | IN(4,6,8,12)) and .paginasProcessadas == 1 and
-              ([.paginaInicial,.proximaPagina,.gravadas] | all(type == "number")) and
-              ((.cicloConcluido == true and .proximaPagina == 1) or
-               (.cicloConcluido == false and .proximaPagina == .paginaInicial + 1))' "$arquivo" >/dev/null 2>&1; then
-              echo "::error::Progresso inválido no lote $i."
-              exit 1
-            fi
-            jq -c '.resultado | {modalidade:.modalidade.id,paginaInicial,gravadas,proximaPagina,cicloConcluido}' "$arquivo"
-            if jq -e '.resultado.cicloConcluido' "$arquivo" >/dev/null; then
-              id=$(jq -r '.resultado.modalidade.id' "$arquivo")
-              concluidas[$id]=1
-              if (( ${#concluidas[@]} == 4 )); then break; fi
-            fi
+            echo "Lote $i concluído."
+            jq -c '[.resultado | .. | objects | select(has("paginasProcessadas")) | {paginasProcessadas,gravadas,proximaPagina,cicloConcluido}]' "$arquivo"
           done
+          if (( falhas > 0 )); then echo "::error::Execução parcial."; exit 1; fi
