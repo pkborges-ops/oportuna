@@ -1,3 +1,7 @@
+import { BadgeAderencia, MotivosAderencia } from "@/components/oportunidades/aderencia";
+import { selecionarPerfil } from "@/lib/matching/contexto";
+import { SeletorPerfil } from "@/components/oportunidades/seletor-perfil";
+import { listarPerfis } from "@/services/perfis-service";
 import Link from "next/link";
 
 import { alternarFavorito } from "@/app/(painel)/oportunidades/actions";
@@ -10,27 +14,31 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatarData, formatarMoeda } from "@/lib/formatters";
-import { listarFavoritos } from "@/services/oportunidades-service";
+import { aderenciaFavoritos, listarFavoritos } from "@/services/oportunidades-service";
 import { BadgeSituacao } from "@/components/oportunidades/situacao";
 
 type FavoritosPageProps = {
   searchParams: Promise<{
     erro?: string;
+    perfilId?: string;
   }>;
 };
 
 export default async function FavoritosPage({ searchParams }: FavoritosPageProps) {
   const params = await searchParams;
-  const favoritos = await listarFavoritos();
+  const [favoritos, perfis] = await Promise.all([listarFavoritos(), listarPerfis()]);
+  const perfil = selecionarPerfil(perfis, params.perfilId);
+  const notas = perfil && favoritos.length ? await aderenciaFavoritos(perfil.id) : undefined;
 
   return (
     <div className="grid gap-6">
       <section>
         <h2 className="text-2xl font-semibold text-slate-950">Favoritos</h2>
         <p className="mt-1 text-slate-600">
-          Oportunidades salvas para acompanhamento e decisao comercial.
+          Oportunidades salvas para acompanhamento e decisão comercial.
         </p>
       </section>
+      <SeletorPerfil perfis={perfis} atual={perfil?.id} />
 
       <section className="grid gap-4 md:grid-cols-2">
         {params.erro ? (
@@ -49,16 +57,20 @@ export default async function FavoritosPage({ searchParams }: FavoritosPageProps
           </Card>
         ) : null}
 
-        {favoritos.map((oportunidade) => (
+        {favoritos.map((oportunidade) => {
+          const match = notas?.get(oportunidade.id);
+          return (
           <Card key={oportunidade.id}>
             <CardHeader>
               <div><BadgeSituacao situacao={oportunidade.situacaoOperacional ?? "indeterminada"} /></div>
+              {match ? <BadgeAderencia match={match} /> : null}
               <CardTitle>{oportunidade.titulo}</CardTitle>
               <CardDescription>
                 {oportunidade.orgao} - {oportunidade.cidade}/{oportunidade.uf}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
+              {match ? <MotivosAderencia match={match} compacto /> : null}
               <p className="text-sm leading-6 text-slate-600">
                 {oportunidade.objeto}
               </p>
@@ -90,15 +102,16 @@ export default async function FavoritosPage({ searchParams }: FavoritosPageProps
                   </Button>
                 </form>
                 <Link
-                  href={`/oportunidades/${oportunidade.id}`}
+                  href={`/oportunidades/${oportunidade.id}?perfilId=${perfil?.id ?? ""}`}
                   className={buttonClassName({ variant: "secondary" })}
                 >
-                  Ver análise
+                  Ver detalhes
                 </Link>
               </div>
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </section>
     </div>
   );

@@ -1,4 +1,4 @@
--- Aplicar após aderencia_v2.sql e oportunidades_ciclo_vida_v1.sql.
+-- Aplicar após aderencia_v2.sql e planos_e_permissoes_v1.sql.
 -- Lista vazia mantém o alcance nacional, inclusive para perfis anteriores.
 begin;
 alter table public.perfis_empresa add column if not exists ufs_interesse text[] not null default '{}';
@@ -116,10 +116,11 @@ create or replace function public.listar_oportunidades_paginadas_v2(
   p_pagina integer default 1, p_visao text default 'ativas'
 )
 returns table (oportunidade jsonb, match jsonb, favorito boolean)
-language plpgsql stable security invoker set search_path = pg_catalog
+language plpgsql stable security definer set search_path = pg_catalog
 as $$
 declare
   visao text := coalesce(p_visao,'ativas');
+  plano_codigo text := public.plano_atual_v1();
   perfil jsonb := public.matching_perfil_autorizado_v1(p_perfil_id);
   modo text := coalesce(p_ordenacao,'recomendadas');
   termo text := nullif(public.matching_trim_v1(p_busca),'');
@@ -154,6 +155,7 @@ begin
           (o.status='encerrada' or (isfinite(o.participacao_prazo_limite) and o.participacao_prazo_limite<=statement_timestamp())))
         or (visao='ativas' and o.status is distinct from 'encerrada' and
           (o.participacao_prazo_limite is null or not isfinite(o.participacao_prazo_limite) or o.participacao_prazo_limite>statement_timestamp())))
+        and public.plano_historico_visivel_v1(plano_codigo,o.status,o.participacao_prazo_limite,o.data_publicacao)
         and (nullif(p_status,'') is null or o.status = p_status)
         and (uf_filtro is null or o.uf = uf_filtro)
         and (termo is null or (o.busca_documento ilike padrao escape E'\\' and
@@ -198,6 +200,7 @@ begin
           (o.status='encerrada' or (isfinite(o.participacao_prazo_limite) and o.participacao_prazo_limite<=statement_timestamp())))
         or (visao='ativas' and o.status is distinct from 'encerrada' and
           (o.participacao_prazo_limite is null or not isfinite(o.participacao_prazo_limite) or o.participacao_prazo_limite>statement_timestamp())))
+        and public.plano_historico_visivel_v1(plano_codigo,o.status,o.participacao_prazo_limite,o.data_publicacao)
         and (nullif(p_status,'') is null or o.status = p_status)
       and (cardinality(abrangencia) = 0 or o.uf = any(abrangencia))
       and (uf_filtro is null or o.uf = uf_filtro)
@@ -223,7 +226,7 @@ begin
       'objeto',o.objeto,'valorEstimado',o.valor_estimado,'dataPublicacao',case when isfinite(o.data_publicacao) then o.data_publicacao end,
       'dataAbertura',case when isfinite(o.data_abertura) then o.data_abertura end,'status',o.status,'tags',o.tags,
       'situacaoOperacional',public.oportunidade_situacao_v1(o.status,o.participacao_prazo_limite,statement_timestamp())),
-    case when perfil is null then null else public.matching_calcular_v1(perfil,o.matching_tokens,o.uf) end,
+    case when public.plano_tem_score_v1(p_perfil_id,o.id) then public.matching_calcular_v1(perfil,o.matching_tokens,o.uf) else null end,
     exists(select 1 from public.oportunidades_favoritos f where f.usuario_id = auth.uid() and f.oportunidade_id = p.id)
   from pagina p join public.oportunidades_editais o on o.id = p.id
   order by p.posicao;

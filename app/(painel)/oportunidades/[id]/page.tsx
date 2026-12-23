@@ -340,10 +340,6 @@ export default async function DetalheOportunidadePage({
             <>
               <BadgeAderencia match={match} />
               <MotivosAderencia match={match} />
-              <p className="text-sm text-slate-600">
-                Termos do segmento encontrados:{" "}
-                {match.termosSegmentoEncontrados.join(", ") || "Nenhum"}.
-              </p>
             </>
           ) : !perfilSelecionado ? (
             <p className="text-sm text-slate-600">

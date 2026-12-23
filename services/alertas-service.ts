@@ -1,3 +1,5 @@
+import type { OpportunityMatch } from "@/lib/matching/calcular-match";
+import { explicarAderencia } from "@/lib/matching/explicar";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -41,20 +43,11 @@ type PerfilRow = {
   criado_em: string;
 };
 
-type AnaliseRow = {
-  id?: string;
-  oportunidade_id: string;
-  score: number;
-  resumo: string;
-};
-
 type OportunidadeRow = {
   id: string;
   titulo: string;
   orgao: string;
-  status: string;
-  score: number | null;
-  analise_resumo: string | null;
+  resultado: OpportunityMatch;
   participacao_portal: string | null;
   participacao_url: string | null;
   participacao_forma: string | null;
@@ -62,9 +55,10 @@ type OportunidadeRow = {
   participacao_observacoes: string | null;
 };
 
-type CandidataAlerta = {
-  analise: AnaliseRow;
-  oportunidade: OportunidadeRow;
+type LoteAlerta = {
+  consideradas: number;
+  duplicadas: number;
+  pendentes: OportunidadeRow[];
 };
 
 type HistoricoRow = {
@@ -303,7 +297,7 @@ export async function executarTesteAlerta(
 
   const { data: perfil, error: erroPerfil } = await supabase
     .from("perfis_empresa")
-    .select("id, nome_empresa, ufs_interesse")
+    .select("id, nome_empresa")
     .eq("usuario_id", usuarioId)
     .eq("id", perfilId)
     .maybeSingle();
@@ -316,7 +310,6 @@ export async function executarTesteAlerta(
     supabase,
     usuarioId,
     alerta: alerta as AlertaPerfilRow,
-    ufsInteresse: perfil.ufs_interesse,
     nomePerfil: String(perfil.nome_empresa),
   });
 }
@@ -326,136 +319,26 @@ async function executarAlertaConfigurado({
   usuarioId,
   alerta,
   nomePerfil,
-  ufsInteresse,
 }: {
   supabase: SupabaseClient;
   usuarioId: string;
   alerta: AlertaPerfilRow;
   nomePerfil: string;
-  ufsInteresse: string[];
 }): Promise<ResultadoExecucaoAlerta> {
   try {
-    if (!process.env.OPENAI_API_KEY) {
-      console.info(
-        "[alertas] OPENAI_API_KEY ausente; usando apenas analises persistidas.",
-      );
-    }
-
-    const { data: analisesPerfil, error: erroAnalises } = await supabase
-      .from("analises_oportunidades")
-      .select("id, oportunidade_id, score, resumo")
-      .eq("usuario_id", usuarioId)
-      .eq("perfil_id", alerta.perfil_id)
-      .gte("score", Number(alerta.score_minimo))
-      .order("score", { ascending: false });
-
-    if (erroAnalises) {
-      throw new Error("Nao foi possivel buscar analises para o alerta.");
-    }
-
-    const analisesPersistidas = (analisesPerfil ?? []) as AnaliseRow[];
-    const oportunidadeIdsComAnaliseDePerfil = analisesPersistidas.map(
-      (analise) => analise.oportunidade_id,
-    );
-
-    const consulta = supabase
-      .from("oportunidades_editais")
-      .select(
-        "id, titulo, orgao, status, score, analise_resumo, participacao_portal, participacao_url, participacao_forma, participacao_prazo_limite, participacao_observacoes",
-      )
-      .eq("status", "aberta")
-      .or(
-        [
-          oportunidadeIdsComAnaliseDePerfil.length > 0
-            ? `id.in.(${oportunidadeIdsComAnaliseDePerfil.join(",")})`
-            : "",
-          `score.gte.${Number(alerta.score_minimo)}`,
-        ]
-          .filter(Boolean)
-          .join(","),
-      );
-
-    if (ufsInteresse.length) consulta.in("uf", ufsInteresse);
-    const { data: oportunidades, error: erroOportunidades } = await consulta;
-    if (erroOportunidades) {
-      throw new Error("Nao foi possivel buscar oportunidades para o alerta.");
-    }
-
-    const oportunidadesAbertas = new Map(
-      ((oportunidades ?? []) as OportunidadeRow[]).map((oportunidade) => [
-        oportunidade.id,
-        oportunidade,
-      ]),
-    );
-    const candidatasPorPerfil = analisesPersistidas
-      .map((analise) => ({
-        analise,
-        oportunidade: oportunidadesAbertas.get(analise.oportunidade_id),
-      }))
-      .filter((item): item is CandidataAlerta => Boolean(item.oportunidade));
-    const idsComAnaliseDePerfil = new Set(
-      candidatasPorPerfil.map((item) => item.oportunidade.id),
-    );
-    const candidatasGerais = Array.from(oportunidadesAbertas.values())
-      .filter(
-        (oportunidade) =>
-          !idsComAnaliseDePerfil.has(oportunidade.id) &&
-          oportunidade.score !== null &&
-          oportunidade.score >= Number(alerta.score_minimo),
-      )
-      .map((oportunidade): CandidataAlerta => ({
-        analise: {
-          oportunidade_id: oportunidade.id,
-          score: Number(oportunidade.score),
-          resumo: oportunidade.analise_resumo ?? "",
-        },
-        oportunidade,
-      }));
-    const candidatas = [...candidatasPorPerfil, ...candidatasGerais];
-    const consideradas = candidatas.length;
-
-    if (consideradas === 0) {
-      await atualizarUltimaExecucao(alerta.id, 0, 0, "sem_oportunidades");
-      return {
-        consideradas: 0,
-        enviadas: 0,
-        ignoradasPorDuplicidade: 0,
-        status: "sem_oportunidades",
-      };
-    }
-
-    const { data: historicoExistente, error: erroHistorico } = await supabase
-      .from("alertas_envios")
-      .select("oportunidade_id")
-      .eq("usuario_id", usuarioId)
-      .eq("perfil_id", alerta.perfil_id)
-      .in(
-        "oportunidade_id",
-        candidatas.map((item) => item.oportunidade.id),
-      );
-
-    if (erroHistorico) {
-      throw new Error("Nao foi possivel verificar envios anteriores.");
-    }
-
-    const oportunidadesJaEnviadas = new Set(
-      (historicoExistente ?? []).map((item) => String(item.oportunidade_id)),
-    );
-    const pendentes = candidatas.filter(
-      (item) => !oportunidadesJaEnviadas.has(item.oportunidade.id),
-    );
-
-    if (pendentes.length === 0) {
-      await atualizarUltimaExecucao(
-        alerta.id,
-        consideradas,
-        0,
-        "sem_oportunidades",
-      );
+    const { data, error } = await criarClienteSupabaseAdmin().rpc("aderencia_alerta_v2", {
+      p_usuario_id: usuarioId,
+      p_alerta_id: alerta.id,
+      p_perfil_id: alerta.perfil_id,
+    });
+    if (error || !data) throw new Error("Não foi possível calcular a aderência do alerta.");
+    const { consideradas, duplicadas, pendentes } = data as LoteAlerta;
+    if (!pendentes.length) {
+      await atualizarUltimaExecucao(alerta.id, consideradas, 0, "sem_oportunidades");
       return {
         consideradas,
         enviadas: 0,
-        ignoradasPorDuplicidade: consideradas,
+        ignoradasPorDuplicidade: duplicadas,
         status: "sem_oportunidades",
       };
     }
@@ -464,18 +347,18 @@ async function executarAlertaConfigurado({
       destinatario: String(alerta.email_destino),
       nomePerfil,
       oportunidades: pendentes.map((item) => ({
-        titulo: item.oportunidade.titulo,
-        orgao: item.oportunidade.orgao,
-        score: item.analise.score,
-        resumo: item.analise.resumo,
+        titulo: item.titulo,
+        orgao: item.orgao,
+        score: item.resultado.score,
+        resumo: explicarAderencia(item.resultado, true).join(" "),
         participacao: {
-          portal: item.oportunidade.participacao_portal ?? undefined,
-          url: item.oportunidade.participacao_url ?? undefined,
-          forma: item.oportunidade.participacao_forma ?? undefined,
+          portal: item.participacao_portal ?? undefined,
+          url: item.participacao_url ?? undefined,
+          forma: item.participacao_forma ?? undefined,
           prazoLimite:
-            item.oportunidade.participacao_prazo_limite ?? undefined,
+            item.participacao_prazo_limite ?? undefined,
           observacoes:
-            item.oportunidade.participacao_observacoes ?? undefined,
+            item.participacao_observacoes ?? undefined,
         },
       })),
     });
@@ -485,10 +368,10 @@ async function executarAlertaConfigurado({
         usuario_id: usuarioId,
         alerta_id: alerta.id,
         perfil_id: alerta.perfil_id,
-        oportunidade_id: item.oportunidade.id,
-        analise_id: item.analise.id ?? null,
-        titulo_oportunidade: item.oportunidade.titulo,
-        score: item.analise.score,
+        oportunidade_id: item.id,
+        analise_id: null,
+        titulo_oportunidade: item.titulo,
+        score: item.resultado.score,
         status: envio.status,
         assunto: envio.assunto,
         detalhes: envio.detalhes,
@@ -513,7 +396,7 @@ async function executarAlertaConfigurado({
     return {
       consideradas,
       enviadas: pendentes.length,
-      ignoradasPorDuplicidade: consideradas - pendentes.length,
+      ignoradasPorDuplicidade: duplicadas,
       status: envio.status,
     };
   } catch (error) {
@@ -628,7 +511,7 @@ export async function executarAlertasAutomaticos({
     try {
       const { data: perfil, error: erroPerfil } = await supabase
         .from("perfis_empresa")
-        .select("id, nome_empresa, ufs_interesse")
+        .select("id, nome_empresa")
         .eq("usuario_id", usuarioId)
         .eq("id", alerta.perfil_id)
         .maybeSingle();
@@ -641,7 +524,6 @@ export async function executarAlertasAutomaticos({
         supabase,
         usuarioId,
         alerta,
-        ufsInteresse: perfil.ufs_interesse,
         nomePerfil: String(perfil.nome_empresa),
       });
 

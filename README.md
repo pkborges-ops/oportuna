@@ -314,6 +314,18 @@ de testes de paridade; não são chamados pelas telas em produção.
 
 ### Aderência V2
 
+Depois de instalar o motor, aplique em homologação `supabase/abrangencia_v2.sql`
+e depois `supabase/aderencia_alertas_v2.sql` antes de atualizar a aplicação.
+Reaplique a abrangência se usou a versão do dia 3. A versão atual preserva
+as regras de histórico e desbloqueio de notas dos planos. Favoritos permanecem
+visíveis mesmo fora da região. Consulte a nota liberada pelo perfil selecionado.
+
+O servidor usa a chave administrativa para consultar os alertas após validar
+plano e titularidade. São até 20 editais abertos por envio, em ordem de aderência,
+com nota positiva igual ou superior ao mínimo, na abrangência do perfil e sem
+envio anterior. O excedente continua elegível. A análise de IA é independente.
+
+
 Aplicar manualmente `supabase/aderencia_v2.sql` após as migrations de oportunidades
 e planos, antes de disponibilizar o formulário novo. O script preserva as permissões
 das funções existentes. Reserve uma janela para a coluna gerada, que reescreve a tabela
@@ -630,7 +642,7 @@ Configurações antigas de alertas Free **não são apagadas nem desativadas**. 
 action e o banco bloqueiam novas ativações Free. O serviço do cron lê planos com
 o cliente administrativo, pois a chamada com `CRON_SECRET` não traz cookie de
 usuário, e só processa `alerta.ativo` de um usuário Pro efetivo. Rota,
-autenticação, frequência e conteúdo dos alertas não foram alterados. O serviço
+autenticação e frequência dos alertas foram preservadas. O serviço
 precisa de `SUPABASE_SECRET_KEY` no ambiente do cron; telas normais continuam
 usando o cliente de usuário com RLS.
 

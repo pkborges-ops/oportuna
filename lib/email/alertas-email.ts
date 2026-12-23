@@ -66,7 +66,7 @@ function montarSecaoComoParticipar(oportunidade: OportunidadeParaEmail) {
   ];
 }
 
-function montarConteudoTexto({
+export function montarConteudoTexto({
   nomePerfil,
   oportunidades,
 }: {
@@ -74,13 +74,13 @@ function montarConteudoTexto({
   oportunidades: OportunidadeParaEmail[];
 }) {
   return [
-    `Alertas Oportuna para ${nomePerfil}`,
+    `Alertas Licipa para ${nomePerfil}`,
     "",
     ...oportunidades.flatMap((oportunidade, index) => [
       `${index + 1}. ${oportunidade.titulo}`,
       `Órgão: ${oportunidade.orgao}`,
-      `Score: ${oportunidade.score}%`,
-      `Resumo: ${oportunidade.resumo}`,
+      `${oportunidade.score}% de aderência`,
+      `${oportunidade.resumo}`,
       ...montarSecaoComoParticipar(oportunidade),
       "",
     ]),
@@ -132,7 +132,7 @@ function montarSecaoComoParticiparHtml(oportunidade: OportunidadeParaEmail) {
   `;
 }
 
-function montarConteudoHtml({
+export function montarConteudoHtml({
   nomePerfil,
   oportunidades,
 }: {
@@ -141,14 +141,14 @@ function montarConteudoHtml({
 }) {
   return `
     <div style="font-family:Arial,sans-serif;color:#0f172a;line-height:1.5;">
-      <h1 style="font-size:20px;margin:0 0 16px;">Alertas Oportuna para ${escaparHtml(nomePerfil)}</h1>
+      <h1 style="font-size:20px;margin:0 0 16px;">Alertas Licipa para ${escaparHtml(nomePerfil)}</h1>
       ${oportunidades
         .map(
           (oportunidade) => `
             <section style="border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin:0 0 16px;">
               <h2 style="font-size:18px;margin:0 0 8px;">${escaparHtml(oportunidade.titulo)}</h2>
               <p style="margin:0 0 4px;color:#475569;">Órgão: ${escaparHtml(oportunidade.orgao)}</p>
-              <p style="margin:0 0 8px;font-weight:700;color:#155e75;">${oportunidade.score}% match</p>
+              <p style="margin:0 0 8px;font-weight:700;color:#155e75;">${oportunidade.score}% de aderência</p>
               <p style="margin:0 0 16px;color:#334155;">${escaparHtml(oportunidade.resumo)}</p>
               <div style="background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;padding:14px;">
                 <h3 style="font-size:16px;margin:0 0 8px;">Como participar</h3>
@@ -221,7 +221,7 @@ export async function enviarEmailAlerta({
   const provider = process.env.EMAIL_ALERTS_PROVIDER?.toLowerCase();
   const apiKey = process.env.EMAIL_ALERTS_API_KEY;
   const remetente = process.env.EMAIL_ALERTS_FROM;
-  const assunto = `Oportuna: ${oportunidades.length} oportunidade(s) para ${nomePerfil}`;
+  const assunto = `Licipa: ${oportunidades.length} oportunidade(s) para ${nomePerfil}`;
   const conteudoTexto = montarConteudoTexto({ nomePerfil, oportunidades });
   const conteudoHtml = montarConteudoHtml({ nomePerfil, oportunidades });
 

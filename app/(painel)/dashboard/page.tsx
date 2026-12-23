@@ -1,3 +1,6 @@
+import { BadgeAderencia, MotivosAderencia } from "@/components/oportunidades/aderencia";
+import { selecionarPerfil } from "@/lib/matching/contexto";
+import { SeletorPerfil } from "@/components/oportunidades/seletor-perfil";
 import Link from "next/link";
 
 import { buttonClassName } from "@/components/ui/button";
@@ -11,17 +14,27 @@ import {
 import { formatarData, formatarMoeda } from "@/lib/formatters";
 import {
   listarFavoritos,
+  listarOportunidadesPaginadas,
   obterResumoOportunidades,
 } from "@/services/oportunidades-service";
-import { listarPerfis } from "@/services/perfis-service";
+import { listarConfiguracoesAlertas } from "@/services/alertas-service";
+import { obterPlanoAtual } from "@/services/planos-service";
 
-export default async function DashboardPage() {
-  const [resumo, perfis, favoritos] = await Promise.all([
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ perfilId?: string }> }) {
+  const [resumo, configuracoes, favoritos, plano] = await Promise.all([
     obterResumoOportunidades(),
-    listarPerfis(),
+    listarConfiguracoesAlertas(),
     listarFavoritos(),
+    obterPlanoAtual(),
   ]);
-  const proximaOportunidade = resumo.proxima;
+  const perfis = configuracoes.perfis.map(item => item.perfil);
+  const ativos = plano.entitlements.alertsEnabled
+    ? configuracoes.perfis.filter(item => item.alerta.ativo).length : 0;
+  const perfil = selecionarPerfil(perfis, (await searchParams).perfilId);
+  const destaque = perfil ? (await listarOportunidadesPaginadas({
+    perfilId: perfil.id, ordenacao: "maior_aderencia", visao: "ativas",
+  })).itens[0] : undefined;
+  const proximaOportunidade = perfil ? destaque?.oportunidade : resumo.proxima;
 
   return (
     <div className="grid gap-6">
@@ -32,7 +45,7 @@ export default async function DashboardPage() {
             Visão consolidada dos perfis, oportunidades e alertas.
           </p>
         </div>
-        <Link href="/oportunidades" className={buttonClassName()}>
+        <Link href={perfil ? `/oportunidades?perfilId=${perfil.id}&ordenacao=maior_aderencia` : "/oportunidades?perfilId="} className={buttonClassName()}>
           Buscar oportunidades
         </Link>
       </section>
@@ -41,8 +54,8 @@ export default async function DashboardPage() {
         {[
           { label: "Oportunidades ativas / a confirmar", value: resumo.total },
           { label: "Favoritos", value: favoritos.length },
-          { label: "Perfis ativos", value: perfis.length },
-          { label: "Alertas por e-mail", value: 12 },
+          { label: "Perfis ativos", value: perfis.filter(p => p.status === "ativo").length },
+          { label: "Alertas ativos", value: ativos },
         ].map((item) => (
           <Card key={item.label}>
             <CardHeader>
@@ -53,18 +66,29 @@ export default async function DashboardPage() {
         ))}
       </section>
 
+      <SeletorPerfil perfis={perfis} atual={perfil?.id} />
       <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <Card>
           <CardHeader>
-            <CardTitle>Oportunidade com prazo vigente ou a confirmar</CardTitle>
+            <CardTitle>{perfil ? "Maior aderência ao perfil" : "Oportunidade com prazo vigente ou a confirmar"}</CardTitle>
             <CardDescription>
-              Selecione um perfil na tela de oportunidades para ordenar por aderência.
+              {perfil ? perfil.nomeEmpresa : "Selecione um perfil para ordenar por aderência."}
               {" "}Base completa: {resumo.totalBase} oportunidades, incluindo histórico.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
             {proximaOportunidade ? (
               <>
+                {destaque?.match ? (
+                  <>
+                    <BadgeAderencia match={destaque.match} />
+                    <MotivosAderencia match={destaque.match} compacto />
+                  </>
+                ) : null}
+                <Link className="font-semibold text-blue-700 hover:underline"
+                  href={`/oportunidades/${proximaOportunidade.id}?perfilId=${perfil?.id ?? ""}`}>
+                  Ver detalhes
+                </Link>
                 <div className="flex flex-col gap-3 rounded-lg bg-slate-50 p-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <h3 className="font-semibold text-slate-950">
@@ -107,23 +131,27 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Proximas acoes</CardTitle>
+            <CardTitle>Alertas por e-mail</CardTitle>
             <CardDescription>
-              Pontos preparados para a evolucao do produto.
+              {plano.entitlements.alertsEnabled
+                ? "Acompanhe os perfis e a aderência mínima de cada alerta."
+                : "O plano Pro inclui alertas diários ou semanais por perfil."}
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="grid gap-3 text-sm text-slate-700">
-              <div className="rounded-md border border-slate-200 p-3">
-              Conectar autenticação real e controle de sessão.
+          <CardContent className="grid gap-3 text-sm">
+            {plano.entitlements.alertsEnabled && configuracoes.perfis.map(({ perfil: empresa, alerta }) => (
+              <div key={empresa.id} className="rounded-lg border border-slate-200 p-3">
+                <p className="font-semibold">{empresa.nomeEmpresa}</p>
+                <p className="text-slate-600">
+                  {alerta.ativo
+                    ? `${alerta.frequencia === "diaria" ? "Diário" : "Semanal"} · mínimo de ${alerta.scoreMinimo}% de aderência`
+                    : "Alerta inativo"}
+                </p>
               </div>
-              <div className="rounded-md border border-slate-200 p-3">
-                Substituir mocks por API de editais e persistência.
-              </div>
-              <div className="rounded-md border border-slate-200 p-3">
-                Integrar fila de alertas por e-mail.
-              </div>
-            </div>
+            ))}
+            <Link href="/configuracoes" className="font-semibold text-blue-700 hover:underline">
+              Configurar alertas
+            </Link>
           </CardContent>
         </Card>
       </section>

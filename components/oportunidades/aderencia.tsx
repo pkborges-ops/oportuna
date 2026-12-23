@@ -1,3 +1,4 @@
+import { explicarAderencia } from "@/lib/matching/explicar";
 import type { OpportunityMatch } from "@/lib/matching/calcular-match";
 
 const niveis = { alta: "Alta", media: "Média", baixa: "Baixa" };
@@ -12,7 +13,7 @@ export function BadgeAderencia({ match }: { match: OpportunityMatch }) {
     <span
       className={`w-fit rounded-md px-3 py-1 text-sm font-bold ${cores[match.nivel]}`}
     >
-      {match.score}% aderência · {niveis[match.nivel]}
+      {match.score}% de aderência · {niveis[match.nivel]}
     </span>
   );
 }
@@ -25,13 +26,16 @@ export function MotivosAderencia({
   compacto?: boolean;
 }) {
   return (
-    <ul
-      className="grid gap-1 text-sm text-slate-600"
-      aria-label="Motivos da aderência"
-    >
-      {(compacto ? match.motivos.slice(0, 2) : match.motivos).map((motivo) => (
-        <li key={motivo}>{motivo}</li>
-      ))}
-    </ul>
+    <div className="grid gap-1 text-sm text-slate-600">
+      {!compacto && (
+        <h3 className="font-semibold text-slate-900">
+          {match.score > 0 ? "Por que essa oportunidade combina com sua empresa?" : "Por que a aderência é zero?"}
+        </h3>
+      )}
+      <ul aria-label="Motivos da aderência" className="grid gap-1">
+        {explicarAderencia(match, compacto).map(motivo => <li key={motivo}>{motivo}</li>)}
+      </ul>
+      {!compacto && <p>A nota mede a correspondência com o perfil. Confira os requisitos no edital.</p>}
+    </div>
   );
 }
