@@ -278,3 +278,15 @@ export async function obterResumoOportunidades() {
   const resumo = data as { total: number; totalBase: number; proxima: (Pick<Opportunity, "id" | "titulo" | "orgao" | "cidade" | "uf" | "objeto" | "valorEstimado"> & { dataAbertura: string | null }) | null };
   return { total: resumo.total, totalBase: resumo.totalBase, proxima: resumo.proxima ?? undefined };
 }
+
+export async function aderenciaFavoritos(perfilId: string) {
+  const { supabase } = await obterContextoAutenticado();
+  const { data, error } = await supabase.rpc("aderencia_favoritos_v2", { p_perfil_id: perfilId });
+  if (error) throw new Error("Não foi possível consultar a aderência dos favoritos.");
+  const linhas = (data ?? []) as { oportunidade_id: string; resultado: OpportunityMatch | null }[];
+  const notas = new Map<string, OpportunityMatch>();
+  for (const linha of linhas) {
+    if (linha.resultado) notas.set(linha.oportunidade_id, linha.resultado);
+  }
+  return notas;
+}

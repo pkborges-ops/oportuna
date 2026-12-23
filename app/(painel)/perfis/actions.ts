@@ -1,5 +1,6 @@
 "use server";
 
+import { lerAbrangencia } from "@/lib/matching/abrangencia";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -49,6 +50,14 @@ function obterStatus(formData: FormData, rotaErro: string) {
   return status as ProfileStatus;
 }
 
+function obterAbrangencia(formData: FormData, rotaErro: string) {
+  try {
+    return lerAbrangencia(formData);
+  } catch {
+    redirecionarComErro(rotaErro, "Selecione pelo menos uma UF válida ou Brasil inteiro.");
+  }
+}
+
 function obterPalavrasChave(formData: FormData) {
   const valor = formData.get("palavrasChave");
 
@@ -96,6 +105,7 @@ export async function criarPerfil(formData: FormData) {
     segmento: obterCampoObrigatorio(formData, "segmento", rotaErro, "o segmento"),
     porte: obterPorte(formData, rotaErro),
     uf: obterCampoObrigatorio(formData, "uf", rotaErro, "a UF").toUpperCase(),
+    ufs_interesse: obterAbrangencia(formData, rotaErro),
     palavras_chave: obterPalavrasChave(formData),
     status: "ativo",
   });
@@ -110,6 +120,7 @@ export async function criarPerfil(formData: FormData) {
 
   revalidatePath("/perfis");
   revalidatePath("/dashboard");
+  revalidatePath("/oportunidades", "layout");
   redirect("/perfis?mensagem=Perfil criado com sucesso.");
 }
 
@@ -136,6 +147,7 @@ export async function editarPerfil(formData: FormData) {
       ),
       porte: obterPorte(formData, rotaErro),
       uf: obterCampoObrigatorio(formData, "uf", rotaErro, "a UF").toUpperCase(),
+      ufs_interesse: obterAbrangencia(formData, rotaErro),
       palavras_chave: obterPalavrasChave(formData),
       status: obterStatus(formData, rotaErro),
       atualizado_em: new Date().toISOString(),
@@ -151,6 +163,7 @@ export async function editarPerfil(formData: FormData) {
 
   revalidatePath("/perfis");
   revalidatePath("/dashboard");
+  revalidatePath("/oportunidades", "layout");
   redirect("/perfis?mensagem=Perfil atualizado com sucesso.");
 }
 
@@ -172,5 +185,6 @@ export async function excluirPerfil(formData: FormData) {
 
   revalidatePath("/perfis");
   revalidatePath("/dashboard");
+  revalidatePath("/oportunidades", "layout");
   redirect("/perfis?mensagem=Perfil excluido com sucesso.");
 }

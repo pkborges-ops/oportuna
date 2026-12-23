@@ -3,11 +3,11 @@ const basePerfil = { palavrasChave: ['software'], segmento: 'tecnologia', uf: 'S
 const baseOportunidade = { titulo: '', objeto: 'software tecnologia', tags: [], modalidade: '', uf: 'SC' };
 const caso = (nome, perfil = {}, oportunidade = {}) => ({ nome, perfil: {...basePerfil,...perfil}, oportunidade: {...baseOportunidade,...oportunidade} });
 export const casosMatching = [
-  caso('65/25/10'),
-  caso('somente palavras 65', {}, {objeto:'software', uf:'SP'}),
-  caso('somente segmento 25', {}, {objeto:'tecnologia', uf:'SP'}),
-  caso('somente UF 10', {}, {objeto:'hospital'}),
-  caso('90/10 sem keywords', {palavrasChave:[]}),
+  caso('software e segmento'),
+  caso('somente palavras', {}, {objeto:'software', uf:'SP'}),
+  caso('somente segmento', {}, {objeto:'tecnologia', uf:'SP'}),
+  caso('somente UF', {}, {objeto:'hospital'}),
+  caso('sem keywords', {palavrasChave:[]}),
   caso('sem keywords outra UF', {palavrasChave:[]}, {uf:'SP'}),
   caso('caixa', {palavrasChave:['SOFTWARE'], segmento:'TECNOLOGIA'}),
   caso('acentos', {palavrasChave:['gestão pública'], segmento:'licitações'}, {objeto:'GESTÃO PÚBLICA LICITAÇÕES'}),
@@ -37,12 +37,26 @@ export const casosMatching = [
   caso('status aberta', {}, {status:'aberta'}),
   caso('status encerrada', {}, {status:'encerrada'}),
 ];
-// 90*k/n, sem palavras; exercita exatamente as fronteiras sem mudar fórmula.
-for (const [score,k,n] of [[39,13,30],[40,4,9],[69,23,30],[70,7,9],[98,39,40]]) {
-  const termos = Array.from({length:n},(_,i)=>'termo'+i);
-  const bonus = score===98;
-  casosMatching.push(caso('fronteira '+score, {palavrasChave:[],segmento:termos.join(' '),uf:bonus?'SC':'SP'},
-    {objeto:termos.slice(0,k).join(' '),uf:'SC'}));
+
+for (const [nome, palavrasChave, objeto] of [
+  ['frase repetida', ['universidade corporativa'], 'universidade e escola universidade corporativa'],
+  ['plural', ['universidade corporativa'], 'universidades corporativas'],
+  ['sinônimos', ['LMS','sistema de gestão de aprendizagem'], 'ambiente virtual de aprendizagem'],
+  ['negativa', ['cursos','-empilhadeira'], 'curso de empilhadeiras'],
+  ['conflito', ['curso','-curso'], 'cursos'],
+  ['genérico', ['treinamentos'], 'treinamento de brigada'],
+  ['complementar', ['LMS','EAD'], 'ensino a distância LMS tecnologia'],
+  ['separadas', ['gestão de pessoas'], 'pessoas com experiência em gestão'],
+]) casosMatching.push(caso(nome,{palavrasChave},{objeto}));
+// 15 + 20 não alcança 39. Para a fronteira inferior, usar termos dispersos
+// para 40 e o maior score genérico para o lado baixo.
+for (const [score, palavrasChave, n] of [
+  [35,['curso'],20], [40,['alpha beta'],0], [69,['alpha'],14],
+  [70,['alpha'],15], [98,['alpha gamma','beta'],18],
+]) {
+  const termos = Array.from({length:20},(_,i)=>'termo'+i);
+  casosMatching.push(caso('fronteira '+score,{palavrasChave,segmento:termos.join(' ')},
+    {objeto:'curso alpha gamma beta '+termos.slice(0,n).join(' ')}));
 }
 export const textosNormalizacao = ['GESTÃO pública', 'gesta\u0303o', ' æ Æ ß ø Œ ', 'ΟΣ ΟΣΑ ΑΣ’', 'İ İstanbul',
   '東京 １２ ٣', '𐐀𐐁 𝟠', 'emoji 🧑‍💻 software', '\uFEFFfoo\u00a0bar', 'á\u1ab0', 'um-dois/três', 'ação\n pública', 'ʰΣ', 'AʰΣ', 'AΣʰ', 'AΣʰA'];

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { BadgeAderencia } from "@/components/oportunidades/aderencia";
+import { SeletorPerfil } from "@/components/oportunidades/seletor-perfil";
+import { BadgeAderencia, MotivosAderencia } from "@/components/oportunidades/aderencia";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatarMoeda } from "@/lib/formatters";
@@ -21,7 +22,7 @@ const prazo = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ perfilId?: string }> }) {
   const [resumo, perfis, favoritos, plano, alertasConfigurados] = await Promise.all([
     obterResumoOportunidades(),
     listarPerfis(),
@@ -30,11 +31,11 @@ export default async function DashboardPage() {
     contarAlertasAtivos(),
   ]);
   const perfisAtivos = perfis.filter(({ status }) => status === "ativo");
-  const perfil = selecionarPerfil(perfis);
+  const perfil = selecionarPerfil(perfis, (await searchParams).perfilId);
   const permiteAlertas = plano.entitlements.alertsEnabled;
   const alertasAtivos = permiteAlertas ? alertasConfigurados : 0;
   const contexto = perfil
-    ? { perfilId: perfil.id, ordenacao: "recomendadas" as const, visao: "ativas" as const }
+    ? { perfilId: perfil.id, ordenacao: "maior_aderencia" as const, visao: "ativas" as const }
     : {};
   const busca = montarDestino(contexto);
   const resultado = perfil ? await listarOportunidadesPaginadas(contexto) : null;
@@ -50,7 +51,7 @@ export default async function DashboardPage() {
     ? perfis.length === 0
       ? { titulo: "Cadastre sua empresa", descricao: "Informe o que sua empresa oferece e onde atua para encontrar licitações compatíveis.", href: "/perfis/novo", acao: "Criar perfil da empresa" }
       : { titulo: "Reative um perfil da empresa", descricao: "Um perfil ativo permite comparar as oportunidades com o que sua empresa oferece.", href: "/perfis", acao: "Gerenciar perfis" }
-    : perfisAtivos.length > 1
+    : !perfil && perfisAtivos.length > 1
       ? { titulo: "Escolha um perfil para buscar", descricao: "Selecione a empresa que você quer usar para comparar as oportunidades.", href: busca, acao: "Escolher perfil na busca" }
       : permiteAlertas && alertasAtivos === 0
         ? { titulo: "Configure seus alertas", descricao: "Escolha a frequência e a aderência mínima para acompanhar oportunidades por e-mail.", href: "/configuracoes", acao: "Configurar alertas" }
@@ -83,6 +84,7 @@ export default async function DashboardPage() {
         </Link>
       </section>
 
+      <SeletorPerfil perfis={perfis} atual={perfil?.id} />
       <section aria-label="Indicadores do painel" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {indicadores.map(({ label, value, detail, href }) => (
           <Link key={label} href={href} className="ui-card grid min-w-0 content-start gap-1 p-3 transition-colors hover:bg-brand-light sm:p-5">
@@ -128,6 +130,7 @@ export default async function DashboardPage() {
                         <p className="mt-1 text-sm text-muted">
                           {data && Number.isFinite(data.getTime()) ? `Propostas até ${prazo.format(data)}` : "Confira o prazo no edital"}
                         </p>
+                        <MotivosAderencia match={match} compacto />
                       </div>
                       <div className="grid content-start justify-items-start gap-2 sm:justify-items-end">
                         <BadgeAderencia match={match} />

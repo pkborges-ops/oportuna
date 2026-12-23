@@ -199,7 +199,9 @@ export default async function ConfiguracoesPage({
           <CardHeader>
             <CardTitle>Alertas</CardTitle>
             <CardDescription>
-              Frequência e critério mínimo para notificações por e-mail.
+              Cada e-mail traz até 20 oportunidades abertas na área de interesse do perfil,
+              em ordem de aderência. A nota considera palavras-chave e segmento.
+              Oportunidades com nota zero ficam de fora.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-5">
@@ -259,7 +261,7 @@ export default async function ConfiguracoesPage({
                       required
                     />
                     <Input
-                      label="Score minimo"
+                      label="Aderência mínima (%)"
                       name="scoreMinimo"
                       type="number"
                       min={0}
@@ -376,7 +378,7 @@ export default async function ConfiguracoesPage({
                     ) : null}
                   </div>
                   <span className="font-semibold text-brand-ink">
-                    {envio.score}% match
+                    {envio.score}% de aderência
                   </span>
                   <span className="text-slate-600">
                     {statusLabels[envio.status]}

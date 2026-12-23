@@ -1,8 +1,5 @@
 import type { Opportunity, Profile } from "@/types";
-import {
-  normalizarTexto,
-  termosRelevantes,
-} from "@/lib/matching/normalizar-texto";
+import { normalizarTexto, STOPWORDS } from "@/lib/matching/normalizar-texto";
 
 export type MatchLevel = "alta" | "media" | "baixa";
 export type OpportunityMatch = {
@@ -14,7 +11,7 @@ export type OpportunityMatch = {
   motivos: string[];
 };
 
-type PerfilMatching = Pick<Profile, "palavrasChave" | "segmento" | "uf">;
+type PerfilMatching = Pick<Profile, "palavrasChave" | "segmento" | "uf"> & { ufsInteresse?: string[] };
 type OportunidadeMatching = Pick<
   Opportunity,
   "titulo" | "objeto" | "tags" | "modalidade" | "uf"
@@ -24,71 +21,141 @@ export function classificarAderencia(score: number): MatchLevel {
   return score >= 70 ? "alta" : score >= 40 ? "media" : "baixa";
 }
 
-// Preparado uma vez por perfil em cada listagem; nenhuma persistência ou I/O.
+// Vocabulário delimitado para evitar cortar siglas ou nomes terminados em S.
+const formas = new Map(
+  Object.entries({
+    cursos: "curso",
+    treinamentos: "treinamento",
+    capacitacoes: "capacitacao",
+    universidades: "universidade",
+    corporativas: "corporativa",
+    corporativos: "corporativo",
+    plataformas: "plataforma",
+    sistemas: "sistema",
+    colaboradores: "colaborador",
+    servidores: "servidor",
+    liderancas: "lideranca",
+    pessoas: "pessoa",
+    servicos: "servico",
+    materiais: "material",
+    produtos: "produto",
+    equipamentos: "equipamento",
+    licencas: "licenca",
+    softwares: "software",
+    computadores: "computador",
+    escolas: "escola",
+    veiculos: "veiculo",
+    medicamentos: "medicamento",
+    empilhadeiras: "empilhadeira",
+    consultorias: "consultoria",
+    ambientes: "ambiente",
+    virtuais: "virtual",
+    aquisicoes: "aquisicao",
+    contratacoes: "contratacao",
+  }),
+);
+const genericas = new Set([
+  "curso",
+  "treinamento",
+  "capacitacao",
+  "servico",
+  "material",
+  "produto",
+  "equipamento",
+  "fornecimento",
+  "aquisicao",
+  "contratacao",
+  "sistema",
+  "plataforma",
+  "gestao",
+]);
+
+function canonico(texto: string) {
+  const termos = normalizarTexto(texto)
+    .split(" ")
+    .filter((t) => t && !STOPWORDS.has(t))
+    .map((t) => formas.get(t) ?? t);
+  return termos
+    .join(" ")
+    .replace(
+      /\b(ambiente virtual aprendizagem|sistema gestao aprendizagem|learning management system)\b/g,
+      "lms",
+    )
+    .replace(/\b(educacao|ensino) distancia\b/g, "ead");
+}
+
 function prepararPerfil(perfil: PerfilMatching) {
-  const palavras = new Map<string, { original: string; termos: string[] }>();
-  for (const palavra of perfil.palavrasChave) {
-    const normalizada = normalizarTexto(palavra);
-    const termos = termosRelevantes(palavra);
-    if (termos.length && !palavras.has(normalizada)) {
-      palavras.set(normalizada, { original: palavra.trim(), termos });
-    }
+  const palavras = new Map<string, string>();
+  for (const entrada of perfil.palavrasChave) {
+    const original = entrada.trim();
+    const frase = canonico(original);
+    if (!frase) continue;
+    const chave = (original.startsWith("-") ? "-" : "") + frase;
+    if (!palavras.has(chave)) palavras.set(chave, original);
   }
-  return {
-    palavras: [...palavras.values()],
-    segmento: termosRelevantes(perfil.segmento),
-    uf: perfil.uf.trim().toUpperCase(),
-  };
+  const segmento = [
+    ...new Set(canonico(perfil.segmento).split(" ").filter(Boolean)),
+  ];
+  return { palavras, segmento, uf: perfil.uf.trim().toUpperCase() };
 }
 
 function calcularComPerfil(
   perfil: ReturnType<typeof prepararPerfil>,
   oportunidade: OportunidadeMatching,
 ): OpportunityMatch {
-  const texto = normalizarTexto(
-    [
-      oportunidade.titulo,
-      oportunidade.objeto,
-      ...oportunidade.tags,
-      oportunidade.modalidade,
-    ].join(" "),
-  );
+  const campos = [
+    oportunidade.titulo,
+    oportunidade.objeto,
+    ...oportunidade.tags,
+    oportunidade.modalidade,
+  ];
+  const texto = " " + campos.map(canonico).join(" | ") + " ";
   const tokens = new Set(texto.split(" "));
-  // Frases diretas também satisfazem esta regra. Exige todos os termos inteiros,
-  // mas permite termos separados e em outra ordem, sem sinônimos ou stemming.
-  const palavrasEncontradas = perfil.palavras
-    .filter(({ termos }) => termos.every((termo) => tokens.has(termo)))
-    .map(({ original }) => original);
-  const termosSegmentoEncontrados = perfil.segmento.filter((termo) =>
-    tokens.has(termo),
+  const palavrasEncontradas: string[] = [];
+  const negativas: string[] = [];
+  let melhor = 0;
+  let especificas = 0;
+  for (const [chave, original] of perfil.palavras) {
+    if (chave.startsWith("-")) {
+      if (texto.includes(" " + chave.slice(1) + " ")) negativas.push(original);
+      continue;
+    }
+    const termos = chave.split(" ");
+    if (!termos.every((t) => tokens.has(t))) continue;
+    palavrasEncontradas.push(original);
+    if (genericas.has(chave)) {
+      melhor = Math.max(melhor, 15);
+      continue;
+    }
+    const direta = texto.includes(" " + chave + " ");
+    const pontos = !direta
+      ? 40
+      : termos.length > 1 || chave === "lms" || chave === "ead"
+        ? 65
+        : 55;
+    melhor = Math.max(melhor, pontos);
+    if (direta) especificas++;
+  }
+  const termosSegmentoEncontrados = perfil.segmento.filter((t) =>
+    tokens.has(t),
   );
+  const bonus = especificas > 1 ? 15 : 0;
+  const segmento = perfil.segmento.length
+    ? Math.round(
+        (20 * termosSegmentoEncontrados.length) / perfil.segmento.length,
+      )
+    : 0;
+  const score = negativas.length ? 0 : melhor + bonus + segmento;
   const mesmaUf =
     /^[A-Z]{2}$/.test(perfil.uf) &&
     perfil.uf === oportunidade.uf.trim().toUpperCase();
-  const temPalavras = perfil.palavras.length > 0;
-  const scorePalavras = temPalavras
-    ? (65 * palavrasEncontradas.length) / perfil.palavras.length
-    : 0;
-  const scoreSegmento = perfil.segmento.length
-    ? ((temPalavras ? 25 : 90) * termosSegmentoEncontrados.length) /
-      perfil.segmento.length
-    : 0;
-  const score = Math.max(
-    0,
-    Math.min(
-      100,
-      Math.round(scorePalavras + scoreSegmento + (mesmaUf ? 10 : 0)),
-    ),
-  );
-  const motivos = [
-    temPalavras
-      ? `${palavrasEncontradas.length} de ${perfil.palavras.length} palavras-chave encontradas.`
-      : "Sem palavras-chave úteis: o segmento representa até 90 pontos.",
-    `${termosSegmentoEncontrados.length} de ${perfil.segmento.length} termos do segmento encontrados.`,
-  ];
+  const motivos = negativas.length
+    ? [`Aderência zerada por termo negativo (${negativas.join(", ")}).`]
+    : [
+        `Melhor correspondência +${melhor}, complementares +${bonus}, segmento +${segmento}.`,
+      ];
   if (palavrasEncontradas.length)
     motivos.push(`Palavras encontradas: ${palavrasEncontradas.join(", ")}.`);
-  if (mesmaUf) motivos.push("Oportunidade na mesma UF do perfil (+10 pontos).");
   return {
     score,
     nivel: classificarAderencia(score),
@@ -120,6 +187,7 @@ export function aplicarMatching(
 ) {
   const preparado = prepararPerfil(perfil);
   return oportunidades
+    .filter(o => !perfil.ufsInteresse?.length || perfil.ufsInteresse.includes(o.uf))
     .map((oportunidade) => ({
       oportunidade,
       match: calcularComPerfil(preparado, oportunidade),
