@@ -3,6 +3,22 @@
 begin;
 set local lock_timeout = '5s';
 
+-- Atalho para o conjunto latino frequente nos editais. Qualquer outro
+-- caractere não ASCII segue a normalização Unicode completa da V1.
+create function public.matching_normalizar_latino_v2(valor text)
+returns text language plpgsql immutable strict parallel safe set search_path=pg_catalog as $$
+declare
+  simples text := translate(valor,'áàãâäéèêëíìîïóòõôöúùûüçñýÿÁÀÃÂÄÉÈÊËÍÌÎÏÓÒÕÔÖÚÙÛÜÇÑÝŸ–—“”‘’…• ·×','aaaaaeeeeiiiiooooouuuucnyyaaaaaeeeeiiiiooooouuuucnyy           ');
+begin
+  if octet_length(simples) <> char_length(simples) then
+    return public.matching_normalizar_v1(valor);
+  end if;
+  return btrim(regexp_replace(lower(simples collate "C"), '[^0-9a-z]+', ' ', 'g'), ' ');
+end;
+$$;
+revoke all on function public.matching_normalizar_latino_v2(text) from public,anon;
+grant execute on function public.matching_normalizar_latino_v2(text) to authenticated,service_role;
+
 create function public.matching_canonico_v2(valor text) returns text
 language sql immutable parallel safe set search_path=pg_catalog as $$
   with partes as (
@@ -36,7 +52,7 @@ language sql immutable parallel safe set search_path=pg_catalog as $$
   "aquisicoes": "aquisicao",
   "contratacoes": "contratacao"
 }'::jsonb ->> termo, termo), ' ' order by ord),'') frase
-    from unnest(string_to_array(public.matching_normalizar_v1(coalesce(valor,'')), ' ')) with ordinality t(termo,ord)
+    from unnest(string_to_array(public.matching_normalizar_latino_v2(coalesce(valor,'')), ' ')) with ordinality t(termo,ord)
     where termo <> '' and termo <> all(array['de','da','do','das','dos','para','com','em','e','a','o','as','os','um','uma','uns','umas','no','na','nos','nas','por','ao','aos','ou'])
   )
   select regexp_replace(regexp_replace(frase,
