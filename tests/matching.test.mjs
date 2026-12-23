@@ -70,17 +70,17 @@ test("deduplica palavras normalizadas e ignora entradas vazias/stopwords", () =>
   assert.equal(
     match({ palavrasChave: ["Software", "software!", "  ", "de para", "///"] })
       .score,
-    100,
+    75,
   );
 });
-test("palavra ausente não pontua e cobertura parcial usa 65/25/10", () => {
-  assert.equal(match({ palavrasChave: ["ausente"] }).score, 35);
+test("ausência não penaliza e complementares somam no máximo 15", () => {
+  assert.equal(match({ palavrasChave: ["ausente"] }).score, 20);
   assert.equal(
     match(
       { palavrasChave: ["software", "licença", "gestão", "ausente"] },
       { objeto: "software licença gestão tecnologia informação" },
     ).score,
-    84,
+    90,
   );
 });
 test("segmento parcial, repetição e stopwords não inflam cobertura", () => {
@@ -89,23 +89,23 @@ test("segmento parcial, repetição e stopwords não inflam cobertura", () => {
       { segmento: "Tecnologia da Informação Informação" },
       { objeto: "software tecnologia" },
     ).score,
-    88,
+    65,
   );
-  assert.equal(match({ segmento: "de da para" }).score, 75);
+  assert.equal(match({ segmento: "de da para" }).score, 55);
 });
-test("mesma UF soma exatamente 10; diferente não zera", () => {
-  assert.equal(match().score - match({}, { uf: "SP" }).score, 10);
-  assert.equal(match({}, { uf: "SP" }).score, 90);
+test("UF é somente informativa", () => {
+  assert.equal(match().score - match({}, { uf: "SP" }).score, 0);
+  assert.equal(match({}, { uf: "SP" }).score, 75);
   assert.equal(match({ uf: " sc " }).mesmaUf, true);
   assert.equal(match({ uf: "" }, { uf: "" }).mesmaUf, false);
 });
-test("sem palavras úteis redistribui 90/10; segmento vazio não inventa pontos", () => {
-  assert.equal(match({ palavrasChave: [] }).score, 100);
+test("sem palavras úteis mantém o segmento; segmento vazio não inventa pontos", () => {
+  assert.equal(match({ palavrasChave: [] }).score, 20);
   assert.equal(
     match({ palavrasChave: ["de", "  "] }, { objeto: "tecnologia" }).score,
-    55,
+    10,
   );
-  assert.equal(match({ palavrasChave: [], segmento: "" }).score, 10);
+  assert.equal(match({ palavrasChave: [], segmento: "" }).score, 0);
 });
 test("status, porte e tipo não alteram resultado", () => {
   assert.deepEqual(
@@ -163,7 +163,7 @@ test("score limitado a 0–100 em coberturas variadas", () => {
     match({ segmento: "", palavrasChave: [] }, { uf: "SP" }).score,
     0,
   );
-  assert.equal(match().score, 100);
+  assert.equal(match().score, 75);
 });
 for (const [score, nivel] of [
   [0, "baixa"],
@@ -256,4 +256,41 @@ test("filtro de aderência usa faixas e mantém nacional sem filtro de UF implí
     "baixa",
   );
   assert.equal(prepararListagem(lista, perfil, "media").length, 0);
+});
+
+test("expandir o perfil preserva a nota e deduplica sinônimos e plurais", () => {
+  const objeto =
+    "Universidades corporativas com ambiente virtual de aprendizagem";
+  const perfil = { segmento: "universidade corporativa", palavrasChave: [] };
+  const pontos = () => match(perfil, { objeto }).score;
+  assert.equal(pontos(), 20);
+  perfil.palavrasChave.push("universidade corporativa");
+  assert.equal(pontos(), 85);
+  perfil.palavrasChave.push("universidades corporativas", "licença");
+  assert.equal(pontos(), 85);
+  perfil.palavrasChave.push("LMS", "sistema de gestão de aprendizagem");
+  assert.equal(pontos(), 100);
+  assert.deepEqual(match(perfil, { objeto }).palavrasEncontradas, [
+    "universidade corporativa",
+    "LMS",
+  ]);
+});
+test("negativas respeitam palavras inteiras e expressões na ordem", () => {
+  const p = {
+    segmento: "",
+    palavrasChave: ["cursos", "-empilhadeira", "-gestão pública"],
+  };
+  assert.equal(match(p, { objeto: "Curso de empilhadeiras" }).score, 0);
+  assert.equal(match(p, { objeto: "Curso de gestão pública" }).score, 0);
+  assert.equal(
+    match(p, { objeto: "Curso de administração pública e gestão" }).score,
+    15,
+  );
+  assert.equal(match(p, { objeto: "Curso de microempilhadeira" }).score, 15);
+});
+test("expressão direta supera termos dispersos e não atravessa campos", () => {
+  const p = { segmento: "", palavrasChave: ["gestão de pessoas"] };
+  assert.equal(match(p, { objeto: "Gestão de pessoas" }).score, 65);
+  assert.equal(match(p, { objeto: "Gestão estratégica de pessoas" }).score, 40);
+  assert.equal(match(p, { titulo: "Gestão", objeto: "Pessoas" }).score, 40);
 });

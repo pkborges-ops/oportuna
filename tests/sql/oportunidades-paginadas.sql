@@ -16,7 +16,7 @@ grant select on pg_temp.escala_fixture to authenticated;
 insert into auth.users (id, email) select u1, u1||'@example.invalid' from pg_temp.escala_fixture
 union all select u2,u2||'@example.invalid' from pg_temp.escala_fixture;
 insert into public.perfis_empresa(id,usuario_id,nome_empresa,cnpj,segmento,porte,uf,palavras_chave)
-select p1,u1,'Teste escala','00000000000001',(select string_agg('termo'||n,' ' order by n) from generate_series(1,40)n),'ME','SC','{}' from pg_temp.escala_fixture
+select p1,u1,'Teste escala','00000000000001',(select string_agg('termo'||n,' ' order by n) from generate_series(1,40)n),'ME','SC',array['termo1 termo2','termo3'] from pg_temp.escala_fixture
 union all select p2,u2,'Privado','00000000000002','hospital','ME','SP',array['hospital'] from pg_temp.escala_fixture;
 insert into public.oportunidades_editais(id,codigo,origem,tipo,titulo,orgao,modalidade,uf,cidade,objeto,data_publicacao,data_abertura,status)
 select gen_random_uuid(),prefixo||'-'||n,'PNCP','LICITACAO',prefixo||' Item '||n,'Órgão','Pregão','SP','Cidade',
@@ -24,7 +24,7 @@ select gen_random_uuid(),prefixo||'-'||n,'PNCP','LICITACAO',prefixo||' Item '||n
 from pg_temp.escala_fixture cross join generate_series(1,25)n;
 insert into public.oportunidades_editais(id,codigo,origem,tipo,titulo,orgao,modalidade,uf,cidade,objeto,data_publicacao,data_abertura,status)
 select alta,prefixo||'-alta','PNCP','LICITACAO',prefixo||' Alta antiga','Órgão','Pregão','SC','Cidade',
-  (select string_agg('termo'||n,' ' order by n) from generate_series(1,39)n),'2025-01-01','2027-01-01','aberta' from pg_temp.escala_fixture;
+  (select string_agg('termo'||n,' ' order by n) from generate_series(1,36)n),'2025-01-01','2027-01-01','aberta' from pg_temp.escala_fixture;
 insert into public.oportunidades_favoritos(usuario_id,oportunidade_id) select u1,alta from pg_temp.escala_fixture;
 perform set_config('request.jwt.claim.sub',u1::text,true) from pg_temp.escala_fixture;
 perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true) from pg_temp.escala_fixture;

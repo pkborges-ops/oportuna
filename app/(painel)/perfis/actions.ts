@@ -110,6 +110,7 @@ export async function criarPerfil(formData: FormData) {
 
   revalidatePath("/perfis");
   revalidatePath("/dashboard");
+  revalidatePath("/oportunidades", "layout");
   redirect("/perfis?mensagem=Perfil criado com sucesso.");
 }
 
@@ -151,6 +152,7 @@ export async function editarPerfil(formData: FormData) {
 
   revalidatePath("/perfis");
   revalidatePath("/dashboard");
+  revalidatePath("/oportunidades", "layout");
   redirect("/perfis?mensagem=Perfil atualizado com sucesso.");
 }
 
@@ -172,5 +174,6 @@ export async function excluirPerfil(formData: FormData) {
 
   revalidatePath("/perfis");
   revalidatePath("/dashboard");
+  revalidatePath("/oportunidades", "layout");
   redirect("/perfis?mensagem=Perfil excluido com sucesso.");
 }

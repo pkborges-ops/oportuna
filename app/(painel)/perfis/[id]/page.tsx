@@ -38,9 +38,7 @@ export default async function EditarPerfilPage({
   return (
     <div className="grid gap-6">
       <section>
-        <h2 className="text-2xl font-semibold text-slate-950">
-          Editar perfil
-        </h2>
+        <h2 className="text-2xl font-semibold text-slate-950">Editar perfil</h2>
         <p className="mt-1 text-slate-600">
           Atualize os dados usados para comparar editais com a empresa.
         </p>
@@ -118,6 +116,11 @@ export default async function EditarPerfilPage({
               defaultValue={perfil.palavrasChave.join(", ")}
               placeholder="SaaS, assinatura eletrônica, integração"
             />
+            <p className="sm:col-span-2 text-sm text-slate-600">
+              Separe os termos por vírgula. Use um sinal de menos antes de um
+              termo ou expressão para zerar a aderência quando houver
+              correspondência, como em cursos, -empilhadeira.
+            </p>
             <div className="sm:col-span-2">
               <Button type="submit">Salvar alterações</Button>
             </div>

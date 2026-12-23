@@ -1,4 +1,4 @@
-const STOPWORDS = new Set([
+export const STOPWORDS = new Set([
   "de",
   "da",
   "do",

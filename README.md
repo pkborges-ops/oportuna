@@ -312,34 +312,31 @@ A listagem `/oportunidades` e os detalhes usam matching canônico no PostgreSQL 
 `lib/matching/calcular-match.ts` e `normalizar-texto.ts` permanecem como referência
 de testes de paridade; não são chamados pelas telas em produção.
 
-### Fórmula e comparação
+### Aderência V2
 
-- Com palavras-chave úteis: `round(65 × coberturaPalavras + 25 × coberturaSegmento + bônusUF)`.
-- Sem palavras-chave úteis: `round(90 × coberturaSegmento + bônusUF)`.
-- Cada cobertura é a quantidade encontrada dividida pela quantidade de entradas
-  únicas úteis. Segmento sem termos úteis tem cobertura zero.
-- UF igual, após trim e caixa alta, soma 10; UF diferente soma zero e **não exclui**
-  oportunidades. UFs vazias não pontuam.
-- Níveis: alta de 70 a 100; média de 40 a 69; baixa de 0 a 39.
+Aplicar manualmente `supabase/aderencia_v2.sql` após as migrations de oportunidades
+e planos, antes de disponibilizar o formulário novo. O script preserva as permissões
+das funções existentes. Reserve uma janela para a coluna gerada, que reescreve a tabela
+e exige bloqueio exclusivo. A coluna anterior fica em `matching_tokens_legacy_v1`.
+Validar duração e espaço em homologação. A view antiga conserva os tokens V1.
+Lista e detalhe leem diretamente a nova coluna da tabela. Para reverter, restaurar
+em transação os quatro helpers substituídos a partir de `oportunidades_paginadas_v1.sql`,
+remover a nova coluna gerada e renomear a anterior de volta. Reverter também o app.
 
-Texto pesquisável: título, objeto, tags e modalidade. Não usa órgão nem cidade.
-Normaliza caixa, acentos, pontuação/separadores e espaços. Palavras-chave são
-removidas se vazias ou compostas só de stopwords; duplicatas são removidas após
-normalização. Preserva a primeira grafia para exibir os motivos.
-
-Uma palavra-chave corresponde quando todos os seus termos relevantes aparecem
-como palavras inteiras no texto pesquisável, inclusive se estiverem separados ou
-em outra ordem. Frases diretas também satisfazem essa regra. Por exemplo, “gestão
-pública” corresponde a “gestão de compras da administração pública”; “obra” não
-corresponde a “manobra”. Não há sinônimos, stemming ou interpretação semântica.
-O segmento livre é tokenizado com a mesma lista explícita de stopwords, e seus
-termos únicos pontuam proporcionalmente. Não há bônus por modalidade/tipo.
-Porte e status da oportunidade não participam do score.
-
-Exemplo: 3 de 4 palavras-chave, todos os termos do segmento e mesma UF resultam
-em `round(65 × 3/4 + 25 + 10) = 84`. Em outra UF: 74. Com todas as palavras e termos
-encontrados, outra UF ainda permite score 90. Sem palavras-chave e com metade dos
-termos do segmento encontrados, mesma UF resulta em `round(90 × 1/2 + 10) = 55`.
+- Melhor ocorrência vale 65 para frase na ordem ou sigla LMS/EAD, 55 para
+  palavra específica, 40 para termos dispersos e 15 para palavra genérica.
+- Duas ou mais chaves específicas distintas com ocorrência direta somam 15 uma vez.
+  O segmento vale até 20 pela proporção de termos encontrados, inclusive sem palavras.
+  Perfis sem palavras alcançam no máximo 20. A UF só informa e filtra.
+- Os limites são 70 para alta e 40 para média. A nota mede relevância, sem uso de IA.
+- Separar por vírgulas. Uma chave iniciada por menos, como `-curso de inglês`,
+  zera a nota se a expressão direta aparecer. Não remove o edital.
+- Título, objeto, cada tag e modalidade são campos separados. Removem-se acentos,
+  pontuação e palavras de ligação. Flexões usam um dicionário limitado.
+  LMS inclui ambiente virtual de aprendizagem e sistema de gestão de aprendizagem.
+  EAD inclui ensino ou educação a distância. Equivalentes contam uma vez.
+- Alterar o vocabulário exige sincronizar SQL e TypeScript e recalcular tokens armazenados.
+  Depois de salvar o perfil, a consulta seguinte usa os termos atualizados.
 
 ### Perfil, filtros e IA
 
@@ -545,9 +542,9 @@ aceite: [homologação manual](tests/sql/HOMOLOGACAO.md). O benchmark sintético
 `tests/sql/oportunidades-benchmark.sql` prepara 1k/10k/50k registros em banco
 descartável vazio e executa EXPLAIN sob `authenticated`, com rollback ao final.
 
-Fixtures em `tests/helpers/matching-fixtures.mjs` alimentam **38 cenários de match**
+Fixtures em `tests/helpers/matching-fixtures.mjs` alimentam **46 cenários de match**
 e 16 textos de normalização. As expectativas completas (score, nível, palavras,
-segmento, UF e motivos) vêm de `calcularMatch`. Incluem 39/40/69/70, score 98,
+segmento, UF e motivos) vêm de `calcularMatch`. Incluem 35/40/69/70, score 98,
 acentos compostos/decompostos, caixa, trim, frases, stopwords, duplicatas, ligaturas,
 sigma grego, Unicode fora do BMP e UF. Geradores só escrevem arquivos locais:
 
@@ -563,7 +560,7 @@ Os doubles das páginas simulam o contrato RPC, não são testes do matcher SQL.
 Sequência manual em banco de homologação:
 
 1. Revisar e aplicar a única migration nova.
-2. Executar `tests/sql/matching-paridade.sql`: compara os 38 resultados completos
+2. Executar `tests/sql/matching-paridade.sql`: compara os 46 resultados completos
    e normalizações SQL contra expectativas TS; qualquer diferença gera EXCEPTION.
 3. Executar `tests/sql/oportunidades-paginadas.sql` como administrador em ambiente
    de teste: fixtures em transação, SET ROLE authenticated, JWTs simulados e ROLLBACK.

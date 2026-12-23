@@ -18,7 +18,7 @@ begin
   for c in select * from jsonb_array_elements(${quote(fixtures)}) loop
     o := c->'oportunidade'; p := c->'perfil'; esperado := c->'esperado';
     preparado := public.matching_preparar_v1(array(select jsonb_array_elements_text(p->'palavrasChave')),p->>'segmento',p->>'uf');
-    tokens := public.matching_tokens_v1(o->>'titulo',o->>'objeto',array(select jsonb_array_elements_text(o->'tags')),o->>'modalidade');
+    tokens := public.matching_tokens_v2(o->>'titulo',o->>'objeto',array(select jsonb_array_elements_text(o->'tags')),o->>'modalidade');
     obtido := public.matching_calcular_v1(preparado,tokens,o->>'uf');
     if obtido is distinct from esperado then
       raise exception 'Paridade falhou em %: esperado %, obtido %',c->>'nome',esperado,obtido;

@@ -46,10 +46,15 @@ export default async function NovoPerfilPage({
               {params.erro}
             </div>
           ) : null}
-          {params.erro?.includes("limite") ? <div className="mb-4">
-            <UpgradePrompt titulo="Limite de perfis" descricao="Seu plano Free permite 1 perfil."
-              recurso="perfis" />
-          </div> : null}
+          {params.erro?.includes("limite") ? (
+            <div className="mb-4">
+              <UpgradePrompt
+                titulo="Limite de perfis"
+                descricao="Seu plano Free permite 1 perfil."
+                recurso="perfis"
+              />
+            </div>
+          ) : null}
 
           <form action={criarPerfil} className="grid gap-4 sm:grid-cols-2">
             <Input
@@ -92,6 +97,11 @@ export default async function NovoPerfilPage({
               name="palavrasChave"
               placeholder="SaaS, assinatura eletrônica, integração"
             />
+            <p className="sm:col-span-2 text-sm text-slate-600">
+              Separe os termos por vírgula. Use um sinal de menos antes de um
+              termo ou expressão para zerar a aderência quando houver
+              correspondência, como em cursos, -empilhadeira.
+            </p>
             <div className="sm:col-span-2">
               <Button type="submit">Salvar perfil</Button>
             </div>
