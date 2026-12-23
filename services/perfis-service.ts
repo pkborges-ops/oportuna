@@ -10,12 +10,13 @@ type PerfilEmpresaRow = {
   segmento: string;
   porte: CompanySize;
   uf: string;
+  ufs_interesse: string[];
   palavras_chave: string[] | null;
   status: ProfileStatus;
   criado_em: string;
 };
 
-function mapearPerfil(row: PerfilEmpresaRow): Profile {
+function mapearPerfil(row: PerfilEmpresaRow): Profile & { ufsInteresse: string[] } {
   return {
     id: row.id,
     nomeEmpresa: row.nome_empresa,
@@ -23,6 +24,7 @@ function mapearPerfil(row: PerfilEmpresaRow): Profile {
     segmento: row.segmento,
     porte: row.porte,
     uf: row.uf,
+    ufsInteresse: row.ufs_interesse ?? [],
     palavrasChave: row.palavras_chave ?? [],
     status: row.status,
     criadoEm: row.criado_em.slice(0, 10),
@@ -48,7 +50,7 @@ export async function listarPerfis() {
   const { data, error } = await supabase
     .from("perfis_empresa")
     .select(
-      "id, nome_empresa, cnpj, segmento, porte, uf, palavras_chave, status, criado_em",
+      "id, nome_empresa, cnpj, segmento, porte, uf, ufs_interesse, palavras_chave, status, criado_em",
     )
     .eq("usuario_id", usuarioId)
     .order("criado_em", { ascending: false });
@@ -65,7 +67,7 @@ export async function buscarPerfilPorId(id: string) {
   const { data, error } = await supabase
     .from("perfis_empresa")
     .select(
-      "id, nome_empresa, cnpj, segmento, porte, uf, palavras_chave, status, criado_em",
+      "id, nome_empresa, cnpj, segmento, porte, uf, ufs_interesse, palavras_chave, status, criado_em",
     )
     .eq("id", id)
     .eq("usuario_id", usuarioId)

@@ -303,7 +303,7 @@ export async function executarTesteAlerta(
 
   const { data: perfil, error: erroPerfil } = await supabase
     .from("perfis_empresa")
-    .select("id, nome_empresa")
+    .select("id, nome_empresa, ufs_interesse")
     .eq("usuario_id", usuarioId)
     .eq("id", perfilId)
     .maybeSingle();
@@ -316,6 +316,7 @@ export async function executarTesteAlerta(
     supabase,
     usuarioId,
     alerta: alerta as AlertaPerfilRow,
+    ufsInteresse: perfil.ufs_interesse,
     nomePerfil: String(perfil.nome_empresa),
   });
 }
@@ -325,11 +326,13 @@ async function executarAlertaConfigurado({
   usuarioId,
   alerta,
   nomePerfil,
+  ufsInteresse,
 }: {
   supabase: SupabaseClient;
   usuarioId: string;
   alerta: AlertaPerfilRow;
   nomePerfil: string;
+  ufsInteresse: string[];
 }): Promise<ResultadoExecucaoAlerta> {
   try {
     if (!process.env.OPENAI_API_KEY) {
@@ -355,7 +358,7 @@ async function executarAlertaConfigurado({
       (analise) => analise.oportunidade_id,
     );
 
-    const { data: oportunidades, error: erroOportunidades } = await supabase
+    const consulta = supabase
       .from("oportunidades_editais")
       .select(
         "id, titulo, orgao, status, score, analise_resumo, participacao_portal, participacao_url, participacao_forma, participacao_prazo_limite, participacao_observacoes",
@@ -372,6 +375,8 @@ async function executarAlertaConfigurado({
           .join(","),
       );
 
+    if (ufsInteresse.length) consulta.in("uf", ufsInteresse);
+    const { data: oportunidades, error: erroOportunidades } = await consulta;
     if (erroOportunidades) {
       throw new Error("Nao foi possivel buscar oportunidades para o alerta.");
     }
@@ -623,7 +628,7 @@ export async function executarAlertasAutomaticos({
     try {
       const { data: perfil, error: erroPerfil } = await supabase
         .from("perfis_empresa")
-        .select("id, nome_empresa")
+        .select("id, nome_empresa, ufs_interesse")
         .eq("usuario_id", usuarioId)
         .eq("id", alerta.perfil_id)
         .maybeSingle();
@@ -636,6 +641,7 @@ export async function executarAlertasAutomaticos({
         supabase,
         usuarioId,
         alerta,
+        ufsInteresse: perfil.ufs_interesse,
         nomePerfil: String(perfil.nome_empresa),
       });
 

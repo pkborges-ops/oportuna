@@ -110,6 +110,19 @@ declare f record; r record; begin
   if (r.oportunidade->>'id')::uuid<>f.alta then raise exception 'Prazo de participação não prevaleceu'; end if;
 end;
 reset role;
+-- Após abrangencia_v2.sql: a única SC deve chegar mesmo fora do lote inicial.
+update public.perfis_empresa set ufs_interesse=array['SC','PR'] where id=(select p1 from pg_temp.escala_fixture);
+set local role authenticated;
+declare f record; r record; begin
+  select * into f from pg_temp.escala_fixture;
+  select * into strict r from public.listar_oportunidades_paginadas_v1(p_perfil_id=>f.p1,p_busca=>f.prefixo,p_ordenacao=>'mais_novas');
+  if (r.oportunidade->>'id')::uuid<>f.alta then raise exception 'Abrangência V1 incorreta'; end if;
+  select * into strict r from public.listar_oportunidades_paginadas_v2(p_perfil_id=>f.p1,p_busca=>f.prefixo,p_ordenacao=>'mais_novas',p_visao=>'todas');
+  if (r.oportunidade->>'id')::uuid<>f.alta then raise exception 'Abrangência V2 incorreta'; end if;
+  if exists(select 1 from public.listar_oportunidades_paginadas_v2(p_perfil_id=>f.p1,p_busca=>f.prefixo,p_uf=>'SP',p_visao=>'todas')) then
+    raise exception 'Filtro manual ampliou a abrangência'; end if;
+end;
+reset role;
 -- Troca usuário: favorito do primeiro usuário nunca deve vazar.
 perform set_config('request.jwt.claim.sub',u2::text,true) from pg_temp.escala_fixture;
 perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true) from pg_temp.escala_fixture;

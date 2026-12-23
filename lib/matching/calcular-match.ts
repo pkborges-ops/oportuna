@@ -11,7 +11,7 @@ export type OpportunityMatch = {
   motivos: string[];
 };
 
-type PerfilMatching = Pick<Profile, "palavrasChave" | "segmento" | "uf">;
+type PerfilMatching = Pick<Profile, "palavrasChave" | "segmento" | "uf"> & { ufsInteresse?: string[] };
 type OportunidadeMatching = Pick<
   Opportunity,
   "titulo" | "objeto" | "tags" | "modalidade" | "uf"
@@ -187,6 +187,7 @@ export function aplicarMatching(
 ) {
   const preparado = prepararPerfil(perfil);
   return oportunidades
+    .filter(o => !perfil.ufsInteresse?.length || perfil.ufsInteresse.includes(o.uf))
     .map((oportunidade) => ({
       oportunidade,
       match: calcularComPerfil(preparado, oportunidade),

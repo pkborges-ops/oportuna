@@ -1,3 +1,4 @@
+import { Abrangencia } from "../abrangencia";
 import { notFound } from "next/navigation";
 
 import { editarPerfil } from "@/app/(painel)/perfis/actions";
@@ -93,7 +94,7 @@ export default async function EditarPerfilPage({
               </select>
             </label>
             <Input
-              label="UF principal"
+              label="UF cadastral"
               name="uf"
               defaultValue={perfil.uf}
               maxLength={2}
@@ -110,6 +111,7 @@ export default async function EditarPerfilPage({
                 <option value="inativo">Inativo</option>
               </select>
             </label>
+            <Abrangencia inicial={perfil.ufsInteresse} />
             <Input
               label="Palavras-chave"
               name="palavrasChave"

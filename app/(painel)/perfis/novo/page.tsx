@@ -1,3 +1,4 @@
+import { Abrangencia } from "../abrangencia";
 import { criarPerfil } from "@/app/(painel)/perfis/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,12 +87,13 @@ export default async function NovoPerfilPage({
               </select>
             </label>
             <Input
-              label="UF principal"
+              label="UF cadastral"
               name="uf"
               placeholder="SP"
               maxLength={2}
               required
             />
+            <Abrangencia />
             <Input
               label="Palavras-chave"
               name="palavrasChave"
