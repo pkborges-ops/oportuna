@@ -30,11 +30,12 @@ Deno.serve(async req => {
   if(!p || !/^\d{8}$/.test(String(p.dia)) || !Number.isSafeInteger(p.pagina) || p.pagina<1 ||
     ![4,6,8,12].includes(p.modalidade) || (p.uf && !/^[A-Z]{2}$/.test(p.uf)))
     return new Response(null,{status:400});
+  const atualizacao = p.fonte === "atualizacao";
   const params = new URLSearchParams({dataInicial:String(p.dia),dataFinal:String(p.dia),
-    codigoModalidadeContratacao:String(p.modalidade),pagina:String(p.pagina),tamanhoPagina:"50"});
+    codigoModalidadeContratacao:String(p.modalidade),pagina:String(p.pagina),tamanhoPagina:atualizacao ? "200" : "50"});
   if(p.uf) params.set("uf",p.uf);
   try {
-    const r = await fetch("https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao?"+params,
+    const r = await fetch("https://pncp.gov.br/api/consulta/v1/contratacoes/"+(atualizacao ? "atualizacao" : "publicacao")+"?"+params,
       {headers:{Accept:"application/json"},signal:AbortSignal.timeout(20000)});
     if(r.status===204) return Response.json({gravadas:0,totalPaginas:0});
     if(!r.ok) return Response.json({pncp:r.status},{status:502});
