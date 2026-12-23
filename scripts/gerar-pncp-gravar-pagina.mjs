@@ -32,13 +32,13 @@ Deno.serve(async req => {
     return new Response(null,{status:400});
   const atualizacao = p.fonte === "atualizacao";
   const params = new URLSearchParams({dataInicial:String(p.dia),dataFinal:String(p.dia),
-    codigoModalidadeContratacao:String(p.modalidade),pagina:String(p.pagina),tamanhoPagina:atualizacao ? "200" : "50"});
+    codigoModalidadeContratacao:String(p.modalidade),pagina:String(p.pagina),tamanhoPagina:"50"});
   if(p.uf) params.set("uf",p.uf);
   try {
     const r = await fetch("https://pncp.gov.br/api/consulta/v1/contratacoes/"+(atualizacao ? "atualizacao" : "publicacao")+"?"+params,
       {headers:{Accept:"application/json"},signal:AbortSignal.timeout(20000)});
     if(r.status===204) return Response.json({gravadas:0,totalPaginas:0});
-    if(!r.ok) return Response.json({pncp:r.status},{status:502});
+    if(!r.ok) return Response.json({pncp:r.status,detalhe:r.status===400?(await r.text()).slice(0,250):undefined},{status:502});
     const x=await r.json();
     if(!Array.isArray(x.data) || !x.data.length || !Number.isInteger(x.totalPaginas) || x.totalPaginas<p.pagina)
       return Response.json({erro:"pagina inconsistente"},{status:502});
