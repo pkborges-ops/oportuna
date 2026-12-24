@@ -42,3 +42,25 @@ test("corrige apenas ausentes, sem sobrescrever dados", async () => {
   assert.deepEqual(await prepararCorrecao(banco,lote,6),[]);
   assert.deepEqual(await prepararCorrecao(banco,[{...item, modalidadeId:8}],8),[]);
 });
+
+test("pncp-gravar-pagina valida dispensa com disputa e rejeita campos conflitantes", async () => {
+  const { aceitarContratacaoPncp: aceita } = await import("../supabase/functions/pncp-gravar-pagina/pagina.mjs");
+  const aviso = {modalidadeId:8, modoDisputaId:4, tipoInstrumentoConvocatorioCodigo:2,
+    tipoInstrumentoConvocatorioNome:"Aviso de Contratação Direta", modoDisputaNome:"Dispensa Com Disputa"};
+  assert.equal(aceita(aviso), true);
+  assert.equal(aceita({...aviso,tipoInstrumentoConvocatorioCodigo:undefined,tipoInstrumentoConvocatorioId:2}), true);
+  for(const patch of [{modoDisputaId:5},{tipoInstrumentoConvocatorioCodigo:3},{tipoInstrumentoConvocatorioId:3},
+    {tipoInstrumentoConvocatorioCodigo:null},{modoDisputaNome:"Não se aplica"},{modalidadeId:9}])
+    assert.equal(aceita({...aviso,...patch}),false);
+});
+
+test("pncp-corrigir-pagina valida dispensa com disputa e rejeita campos conflitantes", async () => {
+  const { aceitarContratacaoPncp: aceita } = await import("../supabase/functions/pncp-corrigir-pagina/pagina.mjs");
+  const aviso = {modalidadeId:8, modoDisputaId:4, tipoInstrumentoConvocatorioCodigo:2,
+    tipoInstrumentoConvocatorioNome:"Aviso de Contratação Direta", modoDisputaNome:"Dispensa Com Disputa"};
+  assert.equal(aceita(aviso), true);
+  assert.equal(aceita({...aviso,tipoInstrumentoConvocatorioCodigo:undefined,tipoInstrumentoConvocatorioId:2}), true);
+  for(const patch of [{modoDisputaId:5},{tipoInstrumentoConvocatorioCodigo:3},{tipoInstrumentoConvocatorioId:3},
+    {tipoInstrumentoConvocatorioCodigo:null},{modoDisputaNome:"Não se aplica"},{modalidadeId:9}])
+    assert.equal(aceita({...aviso,...patch}),false);
+});
