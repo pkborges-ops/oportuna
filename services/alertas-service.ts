@@ -1,3 +1,4 @@
+import { alertaVencido } from "@/lib/email/agenda";
 import type { OpportunityMatch } from "@/lib/matching/calcular-match";
 import { explicarAderencia } from "@/lib/matching/explicar";
 import { redirect } from "next/navigation";
@@ -432,19 +433,7 @@ async function executarAlertaConfigurado({
 }
 
 function deveExecutarAlerta(alerta: AlertaPerfilRow, agora: Date) {
-  if (!alerta.ativo) {
-    return false;
-  }
-
-  if (!alerta.ultima_execucao_em) {
-    return true;
-  }
-
-  const ultimaExecucao = new Date(alerta.ultima_execucao_em).getTime();
-  const intervaloHoras = alerta.frequencia === "semanal" ? 24 * 7 : 24;
-  const proximaExecucao = ultimaExecucao + intervaloHoras * 60 * 60 * 1000;
-
-  return agora.getTime() >= proximaExecucao;
+  return alertaVencido(alerta.ativo, alerta.ultima_execucao_em, alerta.frequencia, agora);
 }
 
 export async function executarAlertasAutomaticos({

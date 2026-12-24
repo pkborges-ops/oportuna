@@ -1,3 +1,4 @@
+import { proximoCiclo } from "@/lib/email/agenda";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -39,6 +40,7 @@ function formatarDataHora(data?: string) {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
+    timeZone: "America/Sao_Paulo",
   }).format(new Date(data));
 }
 
@@ -67,17 +69,9 @@ function formatarDataRelativa(data?: string) {
 }
 
 function calcularProximaExecucao(alerta: ProfileAlert) {
-  if (!alerta.ativo) {
-    return undefined;
-  }
-
-  if (!alerta.ultimaExecucaoEm) {
-    return new Date().toISOString();
-  }
-
-  const ultima = new Date(alerta.ultimaExecucaoEm);
-  const horas = alerta.frequencia === "semanal" ? 24 * 7 : 24;
-  return new Date(ultima.getTime() + horas * 60 * 60 * 1000).toISOString();
+  if (!alerta.ativo) return undefined;
+  if (!alerta.ultimaExecucaoEm) return new Date().toISOString();
+  return proximoCiclo(alerta.ultimaExecucaoEm, alerta.frequencia).toISOString();
 }
 
 function obterStatusVisual(alerta: ProfileAlert) {
@@ -302,15 +296,15 @@ export default async function ConfiguracoesPage({
                       </p>
                     </div>
                     <div className="rounded-md border border-slate-200 bg-white p-3">
-                      <p className="text-slate-500">Próxima execução</p>
+                      <p className="text-slate-500">Previsão (Brasília)</p>
                       <p className="mt-1 font-semibold text-slate-950">
                         {proximaExecucao
-                          ? formatarDataRelativa(proximaExecucao)
+                          ? !alerta.ultimaExecucaoEm || Date.parse(proximaExecucao) <= Date.now() ? "Próximo ciclo" : formatarDataRelativa(proximaExecucao)
                           : "Sem agendamento"}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
                         {proximaExecucao
-                          ? formatarDataHora(proximaExecucao)
+                          ? !alerta.ultimaExecucaoEm || Date.parse(proximaExecucao) <= Date.now() ? "Rotina diária a partir das 8h" : formatarDataHora(proximaExecucao)
                           : "Alerta inativo"}
                       </p>
                     </div>
