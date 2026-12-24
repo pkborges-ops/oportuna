@@ -67,7 +67,8 @@ function nomeConfere(nome                           , esperado        ) {
 
 // Domínios ativos e conformidade consultados na API oficial em 2026-09-18.
 export function ehDispensaEletronicaComDisputa(c                 ) {
-  return c.modalidadeId === 8 && c.tipoInstrumentoConvocatorioId === 2 &&
+  return c.modalidadeId === 8 && (c.tipoInstrumentoConvocatorioCodigo ?? c.tipoInstrumentoConvocatorioId) === 2 &&
+    (c.tipoInstrumentoConvocatorioId == null || c.tipoInstrumentoConvocatorioId === 2) &&
     c.modoDisputaId === 4 &&
     nomeConfere(c.tipoInstrumentoConvocatorioNome, "Aviso de Contratação Direta") &&
     nomeConfere(c.modoDisputaNome, "Dispensa Com Disputa");
