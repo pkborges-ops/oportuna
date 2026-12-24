@@ -3,7 +3,7 @@ const [destino, limite] = process.argv.slice(2);
 if (!destino || !limite || !Number.isFinite(Date.parse(limite))) throw Error("Informe destino e validade ISO.");
 if (Date.now() < Date.parse(limite)) {
   const e = process.env;
-  if (e.VERCEL_ENV !== "production" || e.EMAIL_ALERTS_FROM !== "Licipa <alertas@licipa.com.br>" ||
+  if (e.VERCEL_ENV !== "production" || e.EMAIL_ALERTS_FROM !== "Licipa <alertas@contas.licipa.com.br>" ||
       e.EMAIL_ALERTS_PROVIDER?.toLowerCase() !== "resend" || !e.CRON_SECRET || !e.EMAIL_ALERTS_API_KEY)
     throw Error("Configuração dos alertas incompleta");
   const r = await fetch("https://api.resend.com/emails", {
