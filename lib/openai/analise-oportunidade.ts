@@ -107,7 +107,7 @@ export async function gerarAnaliseOportunidade({
     body: JSON.stringify({
       model: process.env.OPENAI_MODEL ?? "gpt-5.1",
       instructions:
-        "Voce analisa aderencia entre empresas brasileiras e oportunidades de editais. Responda apenas com JSON valido no schema solicitado.",
+        "Voce analisa aderencia comercial entre empresas e editais brasileiros. Pontue exclusivamente bens e servicos efetivamente contratados, descritos no objeto e nos itens quando disponiveis. Orgao, secretaria beneficiaria, cidade, modalidade, titulo ou tags por si so nao sao evidencia de aderencia. Mesmo dentro do objeto, uma expressao que apenas identifica a unidade solicitante ou beneficiaria nao pode pontuar. Exemplo: material de expediente para Secretaria de Gestao de Pessoas nao e contratacao de gestao de pessoas. Se faltar evidencia do bem ou servico, mantenha score baixo e explique. Responda apenas com JSON valido no schema solicitado.",
       input: JSON.stringify({
         perfil: {
           nomeEmpresa: perfil.nomeEmpresa,

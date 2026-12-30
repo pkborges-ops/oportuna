@@ -113,42 +113,16 @@ test("status, porte e tipo não alteram resultado", () => {
     match({ porte: "Grande" }, { status: "encerrada", tipo: "CREDENCIAMENTO" }),
   );
 });
-test("modalidade sem preferência não recebe bônus; pode ser termo pesquisável", () => {
-  assert.equal(
-    match({}, { modalidade: "Pregão Eletrônico" }).score,
-    match().score,
-  );
-  assert.deepEqual(
-    match(
-      { palavrasChave: ["credenciamento"] },
-      { modalidade: "Credenciamento" },
-    ).palavrasEncontradas,
-    ["credenciamento"],
-  );
-});
-test("titulo, objeto e tags pesquisáveis; órgão e cidade excluídos", () => {
-  for (const campo of ["titulo", "objeto", "tags"]) {
-    const op = {
-      titulo: "",
-      objeto: "",
-      tags: [],
+test("metadados não constituem evidência de contratação", () => {
+  for (const campo of ["titulo", "tags", "modalidade", "orgao", "cidade"]) {
+    const resultado = match({}, {
+      objeto: "", titulo: "", tags: [], modalidade: "",
       [campo]: campo === "tags" ? ["software"] : "software",
-    };
-    assert.equal(match({}, op).palavrasEncontradas.length, 1);
+    });
+    assert.equal(resultado.score, 0);
+    assert.deepEqual(resultado.palavrasEncontradas, []);
   }
-  assert.equal(
-    match(
-      {},
-      {
-        titulo: "",
-        objeto: "",
-        tags: [],
-        orgao: "software",
-        cidade: "software",
-      },
-    ).palavrasEncontradas.length,
-    0,
-  );
+  assert.equal(match({}, { objeto: "software" }).score, 55);
 });
 test("score limitado a 0–100 em coberturas variadas", () => {
   for (let i = 0; i <= 100; i++) {
@@ -288,9 +262,39 @@ test("negativas respeitam palavras inteiras e expressões na ordem", () => {
   );
   assert.equal(match(p, { objeto: "Curso de microempilhadeira" }).score, 15);
 });
-test("expressão direta supera termos dispersos e não atravessa campos", () => {
+test("expressão direta supera termos dispersos e ignora metadados", () => {
   const p = { segmento: "", palavrasChave: ["gestão de pessoas"] };
   assert.equal(match(p, { objeto: "Gestão de pessoas" }).score, 65);
   assert.equal(match(p, { objeto: "Gestão estratégica de pessoas" }).score, 40);
-  assert.equal(match(p, { titulo: "Gestão", objeto: "Pessoas" }).score, 40);
+  assert.equal(match(p, { titulo: "Gestão", objeto: "Pessoas" }).score, 0);
+});
+
+
+test("Olinda 008/2026: material de expediente não é gestão de pessoas", () => {
+  const p = { palavrasChave: ["Gestão de pessoas"], segmento: "Consultoria e mentoria de gestão de pessoas", uf: "SC" };
+  const objeto = "Formação de Registro de Preços para eventual aquisição de material de expediente visando atender as necessidades da Secretaria de Gestão de Pessoas e Administração e demais secretarias relacionadas no item 3.3 do Edital, conforme condições, quantidades e exigências estabelecidas no Edital e seus anexos.";
+  const o = { titulo: "Pregão - Eletrônico 008/2026", orgao: "MUNICIPIO DE OLINDA", objeto, uf: "PE" };
+  const resultado = match(p, o);
+  assert.equal(resultado.score, 0);
+  assert.deepEqual(resultado.palavrasEncontradas, []);
+  assert.deepEqual(resultado.termosSegmentoEncontrados, []);
+  assert.ok(resultado.score < 50);
+  assert.equal(match({ palavrasChave: ["material de expediente"], segmento: "" }, o).score, 65);
+});
+
+test("beneficiário não pontua nem bloqueia, mas serviço real continua relevante", () => {
+  const p = { palavrasChave: ["gestão de pessoas"], segmento: "gestão de pessoas" };
+  for (const objeto of [
+    "Aquisição de papel para a Secretaria de Gestão de Pessoas",
+    "Aquisição de papel destinado à Secretaria de Gestão de Pessoas",
+    "Aquisição de papel em atendimento às demandas da Diretoria de Gestão de Pessoas",
+    "Aquisição de papel para atender às necessidades do Departamento de Gestão de Pessoas",
+  ]) assert.equal(match(p, { objeto }).score, 0, objeto);
+  for (const objeto of [
+    "Contratação de consultoria em gestão de pessoas para a Secretaria de Administração",
+    "Capacitação em gestão de pessoas para servidores",
+    "Aquisição de papel para a Secretaria de Administração; contratação de consultoria em gestão de pessoas",
+  ]) assert.equal(match(p, { objeto }).score, 85, objeto);
+  assert.equal(match({ palavrasChave: ["papel", "-gestão de pessoas"], segmento: "" },
+    { objeto: "Aquisição de papel para a Secretaria de Gestão de Pessoas" }).score, 55);
 });
