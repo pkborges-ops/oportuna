@@ -29,7 +29,7 @@ export const casosMatching = [
   caso('UF caixa e trim', {uf:'sc'}, {uf:' sc '}),
   caso('arredondamento meio', {segmento:'tecnologia hospitalar'}, {uf:'SP'}),
   caso('sem termos úteis', {palavrasChave:[], segmento:'de para'}, {uf:'SP'}),
-  caso('tags e modalidade', {palavrasChave:['obra elétrica'], segmento:''}, {objeto:'',tags:['obra'],modalidade:'elétrica'}),
+  caso('metadados sem evidência', {palavrasChave:['obra elétrica'], segmento:''}, {objeto:'',tags:['obra'],modalidade:'elétrica'}),
   caso('ligatura não expandida', {palavrasChave:['æther'], segmento:''}, {objeto:'aether',uf:'SP'}),
   caso('sigma final', {palavrasChave:['ΟΣ'],segmento:''}, {objeto:'ος',uf:'SP'}),
   caso('sigma não final', {palavrasChave:['ΟΣΑ'],segmento:''}, {objeto:'οσα',uf:'SP'}),
@@ -58,5 +58,19 @@ for (const [score, palavrasChave, n] of [
   casosMatching.push(caso('fronteira '+score,{palavrasChave,segmento:termos.join(' ')},
     {objeto:'curso alpha gamma beta '+termos.slice(0,n).join(' ')}));
 }
+const perfilPessoas = {palavrasChave:['gestão de pessoas'],segmento:'gestão de pessoas'};
+for (const [nome, objeto] of [
+  ['Olinda 008/2026', 'Formação de Registro de Preços para eventual aquisição de material de expediente visando atender as necessidades da Secretaria de Gestão de Pessoas e Administração e demais secretarias relacionadas no item 3.3 do Edital, conforme condições, quantidades e exigências estabelecidas no Edital e seus anexos.'],
+  ['beneficiária secretaria', 'Aquisição de papel para a Secretaria de Gestão de Pessoas'],
+  ['beneficiária diretoria', 'Aquisição de papel em atendimento às demandas da Diretoria de Gestão de Pessoas'],
+  ['beneficiária destinado', 'Aquisição de papel destinado à Secretaria de Gestão de Pessoas'],
+  ['beneficiário departamento', 'Aquisição de papel para atender às necessidades do Departamento de Gestão de Pessoas'],
+  ['serviço real', 'Contratação de consultoria em gestão de pessoas para a Secretaria de Administração'],
+  ['serviço real após ponto', 'Aquisição de papel para a Secretaria de Administração. Contratação de consultoria em gestão de pessoas'],
+  ['serviço real após ponto e vírgula', 'Aquisição de papel para a Secretaria de Administração; contratação de consultoria em gestão de pessoas'],
+  ['serviço real para servidores', 'Capacitação em gestão de pessoas para servidores'],
+]) casosMatching.push(caso(nome,perfilPessoas,{objeto,uf:'PE'}));
+casosMatching.push(caso('negativa só no beneficiário',{palavrasChave:['papel','-gestão de pessoas'],segmento:''},
+  {objeto:'Aquisição de papel para a Secretaria de Gestão de Pessoas'}));
 export const textosNormalizacao = ['GESTÃO pública', 'gesta\u0303o', ' æ Æ ß ø Œ ', 'ΟΣ ΟΣΑ ΑΣ’', 'İ İstanbul',
   '東京 １２ ٣', '𐐀𐐁 𝟠', 'emoji 🧑‍💻 software', '\uFEFFfoo\u00a0bar', 'á\u1ab0', 'um-dois/três', 'ação\n pública', 'ʰΣ', 'AʰΣ', 'AΣʰ', 'AΣʰA'];

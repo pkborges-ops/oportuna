@@ -84,6 +84,10 @@ function canonico(texto: string) {
     .replace(/\b(educacao|ensino) distancia\b/g, "ead");
 }
 
+// Não remove "gestão de pessoas" quando é o serviço solicitado.
+// Uma nova oração delimitada continua disponível para pontuar.
+const contextoBeneficiario = /(^| )(?:(?:(?:visando(?: a)?|para|a fim de) )?(?:atender|suprir|satisfazer) (?:a |as |o |os )?(?:(?:necessidades|demandas) (?:da|das|do|dos) )?|para (?:a |as |o |os )?|destinad[oa]s? (?:a|as|ao|aos) |solicitad[oa]s? (?:pela|pelas|pelo|pelos) |em atendimento (?:a |as |ao |aos )?(?:(?:necessidades|demandas) (?:da|das|do|dos) )?)(?:secretarias?|departamentos?|diretorias?|superintendencias?|coordenadorias?|gerencias?|prefeituras?|municipios?|autarquias?|ministerios?)(?: |$).*/;
+
 function prepararPerfil(perfil: PerfilMatching) {
   const palavras = new Map<string, string>();
   for (const entrada of perfil.palavrasChave) {
@@ -103,13 +107,14 @@ function calcularComPerfil(
   perfil: ReturnType<typeof prepararPerfil>,
   oportunidade: OportunidadeMatching,
 ): OpportunityMatch {
-  const campos = [
-    oportunidade.titulo,
-    oportunidade.objeto,
-    ...oportunidade.tags,
-    oportunidade.modalidade,
-  ];
-  const texto = " " + campos.map(canonico).join(" | ") + " ";
+  // Somente o objeto fornece evidência comercial. Título, tags e modalidade
+  // são metadados de busca, não bens ou serviços contratados.
+  // Beneficiários podem aparecer até dentro do próprio objeto do PNCP.
+  const texto = " " + oportunidade.objeto
+    .split(/[;\r\n]+|\.[ \t]+/)
+    .map((trecho) => canonico(normalizarTexto(trecho).replace(contextoBeneficiario, "")))
+    .filter(Boolean)
+    .join(" | ") + " ";
   const tokens = new Set(texto.split(" "));
   const palavrasEncontradas: string[] = [];
   const negativas: string[] = [];

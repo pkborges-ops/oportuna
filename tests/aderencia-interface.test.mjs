@@ -8,8 +8,8 @@ import { BadgeAderencia, MotivosAderencia } from "../components/oportunidades/ad
 import { montarConteudoHtml, montarConteudoTexto } from "../lib/email/alertas-email.ts";
 
 const perfil = { palavrasChave: ["software", "-papel"], segmento: "sistemas", uf: "SP" };
-const calcular = titulo => calcularMatch({
-  perfil, oportunidade: { titulo, objeto: "", tags: [], modalidade: "", uf: "SC" },
+const calcular = objeto => calcularMatch({
+  perfil, oportunidade: { titulo: "", objeto, tags: [], modalidade: "", uf: "SC" },
 });
 
 test("cartão e detalhe exibem a nota do perfil e explicam os termos", () => {

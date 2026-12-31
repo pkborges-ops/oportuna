@@ -11,7 +11,7 @@ function ler(modo, ufs) {
 }
 const perfil = { uf: "SC", segmento: "", palavrasChave: ["software"] };
 const itens = ["SC","SP","RS","BA",""].map(uf => ({
-  uf, titulo: "Software", objeto: "", tags: [], modalidade: "", dataAbertura: "2026-12-23",
+  uf, titulo: "Pregão", objeto: "Software", tags: [], modalidade: "", dataAbertura: "2026-12-23",
 }));
 
 test("cinco regiões cobrem as 27 UFs uma vez", () => {

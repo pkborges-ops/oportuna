@@ -5,9 +5,9 @@ import { casosMatching } from './helpers/matching-fixtures.mjs';
 import { calcularMatch } from '../lib/matching/calcular-match.ts';
 import { normalizarPagina, lerContexto, montarDestino, destinoLimparFiltros } from '../lib/matching/contexto.ts';
 
-test('fixtures cobrem 38 cenários e fronteiras reais do matcher de referência', () => {
-  assert.equal(casosMatching.length,38);
-  for (const score of [39,40,69,70,98]) {
+test('fixtures cobrem 56 cenários e fronteiras reais do matcher de referência', () => {
+  assert.equal(casosMatching.length,56);
+  for (const score of [35,40,69,70,98]) {
     const c = casosMatching.find(c=>c.nome === 'fronteira '+score);
     assert.equal(calcularMatch(c).score,score);
   }
